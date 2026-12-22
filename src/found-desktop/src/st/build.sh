@@ -4,8 +4,8 @@ set -euo pipefail
 sources=$(cd "$(dirname "$0")" && pwd)
 output=$1
 mutter_libdir=${2:-/usr/lib/x86_64-linux-gnu}
-headers="${3:-$sources/../mutter-6}"
-croco_sources="${4:-$sources/../libcroco}"
+headers="$sources/mutter-6"
+croco_sources="${3:-$sources/../libcroco}"
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

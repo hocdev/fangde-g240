@@ -5,8 +5,8 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 output="${1:-/usr/lib/x86_64-linux-gnu/found-desktop/libcdos-desktop.so}"
 mutter_libdir="${2:-/usr/lib/x86_64-linux-gnu}"
 desktop_libdir="${3:-/usr/lib/x86_64-linux-gnu}"
-mutter_headers="$script_dir/mutter-6"
-croco_sources="$script_dir/libcroco"
+mutter_headers="$script_dir/../st/mutter-6"
+croco_sources="$script_dir/../libcroco"
 source_dir="$script_dir/found-desktop-4.0.5"
 
 work=$(mktemp -d)
