@@ -684,7 +684,7 @@ on_dialog_closed (GPid pid, gint status, gpointer user_data)
     MetaPlugin *plugin = cdos_base_wm_get_plugin (self->cdos_wm);
     gboolean ok;
 
-    ok = g_spawn_check_wait_status (status, NULL);
+    ok = g_spawn_check_exit_status (status, NULL);
     self->monitor_watch_id = 0;
     meta_plugin_complete_display_change (plugin, ok);
 }

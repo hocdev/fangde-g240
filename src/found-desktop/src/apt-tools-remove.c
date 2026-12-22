@@ -39,7 +39,7 @@ package_owner (const char *filename)
         int status;
         if (!g_spawn_sync (NULL, argv, NULL, G_SPAWN_STDERR_TO_DEV_NULL,
                            NULL, NULL, &output, NULL, &status, NULL) ||
-            !g_spawn_check_wait_status (status, NULL))
+            !g_spawn_check_exit_status (status, NULL))
                 return NULL;
         const char *separator = strstr (output, ": ");
         if (separator == NULL)
