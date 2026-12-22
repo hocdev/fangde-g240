@@ -1,0 +1,14 @@
+Package: found-desktop-common
+Priority: optional
+Section: gnome
+Installed-Size: 4353
+Maintainer: OS Support Team <support@nfschina.com>
+Architecture: all
+Source: found-desktop
+Version: 4.0.5-m117+1nfs5
+Depends: dconf-gsettings-backend | gsettings-backend
+Description: Cdos-desktop desktop (Common data files)
+ Cdos-desktop is a modern Linux desktop which provides advanced innovative features and a traditional user experience. It's easy to use, powerful and flexible.
+ .
+ This package contains the architecture independent files needed by Cdos
+Homepage: http://172.30.44.168/Desktop4.0/cdos-desktop-dev

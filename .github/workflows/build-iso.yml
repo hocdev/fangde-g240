@@ -15,10 +15,71 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h
 
-      - name: 2. Tải mã nguồn và 77 gói .deb G240 Quốc tế từ Repository
+      - name: 2. Tải mã nguồn và 75 gói .deb G240 Quốc tế từ Repository
         uses: actions/checkout@v6
 
-      - name: 3. Cài đặt công cụ đóng gói ISO và tạo Local APT Repo
+      - name: 3. Biên dịch & đóng gói found-desktop + found-desktop-common từ mã nguồn (Debian 11 container)
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            debian:bullseye-slim \
+            bash -euo pipefail -c '
+              printf "Acquire::Check-Valid-Until \"false\";\n" > /etc/apt/apt.conf.d/99no-check-valid-until
+              printf "deb http://archive.debian.org/debian bullseye main\n" > /etc/apt/sources.list
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                build-essential \
+                meson \
+                ninja-build \
+                pkg-config \
+                patchelf \
+                libatk-bridge2.0-dev \
+                libgtk-3-dev \
+                libgdk-pixbuf-2.0-dev \
+                libgirepository1.0-dev \
+                libglib2.0-dev \
+                libxml2-dev \
+                libcroco3-dev \
+                libpolkit-agent-1-dev \
+                libstartup-notification0-dev \
+                libx11-dev \
+                libxfixes-dev \
+                gsettings-desktop-schemas-dev \
+                libcanberra-dev \
+                libcanberra-gtk3-dev \
+                libupower-glib-dev \
+                libgudev-1.0-dev \
+                libgnome-menu-3-dev \
+                libaccountsservice-dev \
+                libcaribou-dev \
+                libnm-dev \
+                libnma-dev \
+                libsecret-1-dev \
+                libsystemd-dev \
+                systemd \
+                libpam0g-dev \
+                binutils-dev \
+                libpulse-dev \
+                libgraphene-1.0-dev \
+                libjson-glib-dev \
+                libgles2-mesa-dev \
+                libcairo2-dev \
+                libpango1.0-dev
+
+              mkdir -p /tmp/deps
+              dpkg-deb -x custom-debs/libmutter-6-0_*.deb /tmp/deps
+              dpkg-deb -x custom-debs/libfound-desktop-4_*.deb /tmp/deps
+              dep_libdir="/tmp/deps/usr/lib/x86_64-linux-gnu"
+
+              bash src/found-desktop-common/build-deb.sh custom-debs/found-desktop-common_4.0.5-m117+1nfs5_all.deb
+              bash src/found-desktop/build-deb.sh custom-debs/found-desktop_4.0.5-m117+1nfs5_amd64.deb "$dep_libdir" "$dep_libdir"
+              chmod 644 custom-debs/found-desktop*.deb
+            '
+          sudo chown "$(id -u):$(id -g)" custom-debs/found-desktop*.deb
+
+      - name: 4. Cài đặt công cụ đóng gói ISO và tạo Local APT Repo
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -35,7 +96,7 @@ jobs:
           cd custom-debs
           dpkg-scanpackages . | gzip -9c > Packages.gz
 
-      - name: 4. Dựng hệ thống nền Debian 11 (Bullseye) chuẩn gốc
+      - name: 5. Dựng hệ thống nền Debian 11 (Bullseye) chuẩn gốc
         run: |
           sudo mkdir -p work/chroot
           sudo chown root:root work/chroot
@@ -45,7 +106,7 @@ jobs:
             exit 1
           }
 
-      - name: 5. Chroot và cài đặt Kernel 6.1 LTS + lõi Fangde Desktop V5.0 G240 Quốc tế
+      - name: 6. Chroot và cài đặt Kernel 6.1 LTS + lõi Fangde Desktop V5.0 G240 Quốc tế
         run: |
           set -euo pipefail
           cleanup_mounts() {
@@ -141,7 +202,7 @@ jobs:
             rm -rf /tmp/local-repo /var/lib/apt/lists/*
           "
 
-      - name: 6. Nén SquashFS và đóng gói tệp ISO
+      - name: 7. Nén SquashFS và đóng gói tệp ISO
         run: |
           sudo mkdir -p work/iso/{live,boot/grub}
           sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
@@ -160,7 +221,7 @@ jobs:
           sudo grub-mkrescue -o Fangde-V5.0-G240-International-6.1-amd64.iso work/iso
           sudo chown "$(id -u):$(id -g)" Fangde-V5.0-G240-International-6.1-amd64.iso
 
-      - name: 7. Xuất bản tệp ISO lên GitHub Releases
+      - name: 8. Xuất bản tệp ISO lên GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v5.0-g240-intl-${{ github.run_number }}

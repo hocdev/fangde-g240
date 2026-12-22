@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+dire="/usr/share"
+if [ -e "$dire/found-desktop/data/newly-install.xml" ]; then
+    chmod -R 666 "$dire/found-desktop/data/newly-install.xml"
+fi
+mkdir -p "$dire/backgrounds"
+
+if [ -L "/usr/sbin/setcap" ] || [ -e "/sbin/setcap" ]; then
+    setcap CAP_AUDIT_WRITE+ep /usr/libexec/cdos-user-verify || true
+fi
+
+# clean startup background file in old version.
+startup_background_file=/etc/X11/Xsession.d/10desktop-startup-background
+if [ -f "$startup_background_file" ]; then
+    rm -f "$startup_background_file"
+fi
