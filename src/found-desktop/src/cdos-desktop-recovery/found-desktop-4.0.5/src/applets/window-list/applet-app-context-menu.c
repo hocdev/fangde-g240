@@ -422,7 +422,7 @@ applet_app_context_menu_item_on_dialog (GPid pid, gint status, gpointer user_dat
     AppletAppContextMenu *self = (AppletAppContextMenu *)user_data;
     AppletAppContextMenuPrivate *priv = self->priv;
     gboolean ok;
-    ok = g_spawn_check_wait_status (status, NULL);
+    ok = g_spawn_check_exit_status (status, NULL);
     if (ok)
     {
         GSList *app_id = cdos_app_get_pids (priv->app);
