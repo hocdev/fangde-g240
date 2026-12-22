@@ -15,7 +15,7 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h
 
-      - name: 2. Tải mã nguồn và 79 gói .deb G240 Quốc tế từ Repository
+      - name: 2. Tải mã nguồn và 77 gói .deb G240 Quốc tế từ Repository
         uses: actions/checkout@v6
 
       - name: 3. Cài đặt công cụ đóng gói ISO và tạo Local APT Repo
@@ -114,7 +114,7 @@ jobs:
             update-locale LANG=en_US.UTF-8
 
             # 4. Cài bộ lõi giao diện Fangde V5.0 G240 (Found 4.0) & tiện ích Quốc tế
-            # Loại trừ các gói khuyến nghị trùng file với bản Fangde (cinnamon-l10n, gnome-control-center*)
+            # Loại trừ các gói khuyến nghị trùng file với bản Fangde (cinnamon-l10n, gnome-control-center*, file-roller/nemo-fileroller)
             DEBIAN_FRONTEND=noninteractive apt-get install -y \
               found-desktop-environment \
               cdos-plymouth-theme-nfslogo \
@@ -131,7 +131,9 @@ jobs:
               mintstick \
               cinnamon-l10n- \
               gnome-control-center- \
-              gnome-control-center-data-
+              gnome-control-center-data- \
+              file-roller- \
+              nemo-fileroller-
 
             # Dọn dẹp cấu hình tạm và bộ nhớ đệm trước khi đóng gói ISO
             apt-get clean
