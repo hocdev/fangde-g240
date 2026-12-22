@@ -1,0 +1,166 @@
+name: Build Fangde V5.0 G240 International ISO (Kernel 6.1 LTS)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Giải phóng dung lượng ổ cứng Runner (~25GB trống)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: 2. Tải mã nguồn và 79 gói .deb G240 Quốc tế từ Repository
+        uses: actions/checkout@v6
+
+      - name: 3. Cài đặt công cụ đóng gói ISO và tạo Local APT Repo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            debootstrap \
+            debian-archive-keyring \
+            squashfs-tools \
+            xorriso \
+            grub-pc-bin \
+            grub-efi-amd64-bin \
+            mtools \
+            dpkg-dev
+
+          set -euo pipefail
+          cd custom-debs
+          dpkg-scanpackages . | gzip -9c > Packages.gz
+
+      - name: 4. Dựng hệ thống nền Debian 11 (Bullseye) chuẩn gốc
+        run: |
+          sudo mkdir -p work/chroot
+          sudo chown root:root work/chroot
+          sudo chmod 755 work/chroot
+          sudo debootstrap --arch=amd64 --variant=minbase bullseye work/chroot http://archive.debian.org/debian || {
+            cat work/chroot/debootstrap/debootstrap.log
+            exit 1
+          }
+
+      - name: 5. Chroot và cài đặt Kernel 6.1 LTS + lõi Fangde Desktop V5.0 G240 Quốc tế
+        run: |
+          set -euo pipefail
+          cleanup_mounts() {
+            for m in work/chroot/dev/pts work/chroot/dev work/chroot/run work/chroot/proc work/chroot/sys; do
+              if mountpoint -q "$m"; then
+                sudo umount "$m"
+              fi
+            done
+          }
+          trap cleanup_mounts EXIT
+
+          sudo mount --bind /dev work/chroot/dev
+          sudo mount --bind /dev/pts work/chroot/dev/pts
+          sudo mount -t tmpfs tmpfs work/chroot/run
+          sudo mount -t proc none work/chroot/proc
+          sudo mount -t sysfs none work/chroot/sys
+          sudo cp -L /etc/resolv.conf work/chroot/etc/resolv.conf
+
+          sudo mkdir -p work/chroot/tmp/local-repo
+          sudo cp -r custom-debs/* work/chroot/tmp/local-repo/
+
+          sudo chroot work/chroot /bin/bash -euo pipefail -c "
+            # Ngăn dịch vụ tự khởi chạy bên trong chroot theo chuẩn Debian live-build
+            printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
+            chmod +x /usr/sbin/policy-rc.d
+
+            # Bỏ kiểm tra Valid-Until cho kho archive.debian.org (bullseye-backports / security)
+            printf 'Acquire::Check-Valid-Until \"false\";\n' > /etc/apt/apt.conf.d/99no-check-valid-until
+
+            printf 'Package: *\nPin: origin \"\"\nPin-Priority: 1001\n' > /etc/apt/preferences.d/fangde-priority
+
+            echo 'deb [trusted=yes] file:///tmp/local-repo ./' > /etc/apt/sources.list.d/fangde-ui.list
+            echo 'deb http://archive.debian.org/debian bullseye main contrib non-free' > /etc/apt/sources.list
+            echo 'deb http://archive.debian.org/debian bullseye-updates main contrib non-free' >> /etc/apt/sources.list
+            echo 'deb http://archive.debian.org/debian bullseye-backports main contrib non-free' >> /etc/apt/sources.list
+            echo 'deb http://archive.debian.org/debian-security bullseye-security main contrib non-free' >> /etc/apt/sources.list
+
+            apt-get update
+
+            # 1. Cài Kernel 6.1 LTS + Firmware mới từ bullseye-backports
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -t bullseye-backports \
+              linux-image-amd64 \
+              firmware-linux-free \
+              firmware-linux-nonfree
+
+            # 2. Cài Live Boot, Xorg, Mạng, Màn hình đăng nhập & Bộ chữ quốc tế
+            DEBIAN_FRONTEND=noninteractive apt-get install -y \
+              systemd-sysv \
+              live-boot \
+              live-config \
+              live-config-systemd \
+              xorg \
+              dbus-x11 \
+              network-manager \
+              lightdm \
+              locales \
+              fonts-wqy-microhei \
+              fonts-noto-core \
+              sudo \
+              dpkg-dev
+
+            # 3. Cấu hình ngôn ngữ Quốc tế (Tiếng Anh & Tiếng Việt)
+            sed -i 's/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen
+            sed -i 's/^# *\(vi_VN.UTF-8\)/\1/' /etc/locale.gen
+            locale-gen
+            update-locale LANG=en_US.UTF-8
+
+            # 4. Cài bộ lõi giao diện Fangde V5.0 G240 (Found 4.0) & tiện ích Quốc tế
+            # Loại trừ các gói khuyến nghị trùng file với bản Fangde (cinnamon-l10n, gnome-control-center*)
+            DEBIAN_FRONTEND=noninteractive apt-get install -y \
+              found-desktop-environment \
+              cdos-plymouth-theme-nfslogo \
+              nfs-installer \
+              nfs-installer-settings \
+              nfs-installer-oobe \
+              nfs-screenshot \
+              nfs-drawing \
+              nfs-file-compress \
+              nfs-fontmanager \
+              nfs-moboplayer \
+              cdos-picturebrowser \
+              cdos-stacer \
+              mintstick \
+              cinnamon-l10n- \
+              gnome-control-center- \
+              gnome-control-center-data-
+
+            # Dọn dẹp cấu hình tạm và bộ nhớ đệm trước khi đóng gói ISO
+            apt-get clean
+            rm -f /usr/sbin/policy-rc.d /etc/apt/sources.list.d/fangde-ui.list /etc/apt/preferences.d/fangde-priority
+            rm -rf /tmp/local-repo /var/lib/apt/lists/*
+          "
+
+      - name: 6. Nén SquashFS và đóng gói tệp ISO
+        run: |
+          sudo mkdir -p work/iso/{live,boot/grub}
+          sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
+          sudo cp work/chroot/boot/vmlinuz-*-amd64 work/iso/live/vmlinuz
+          sudo cp work/chroot/boot/initrd.img-*-amd64 work/iso/live/initrd.img
+
+          sudo tee work/iso/boot/grub/grub.cfg > /dev/null << 'EOF'
+          set default="0"
+          set timeout=5
+          menuentry "Try or Install Fangde Desktop V5.0 G240 (International - Kernel 6.1 LTS)" {
+              linux /live/vmlinuz boot=live components locales=en_US.UTF-8 quiet splash ---
+              initrd /live/initrd.img
+          }
+          EOF
+
+          sudo grub-mkrescue -o Fangde-V5.0-G240-International-6.1-amd64.iso work/iso
+          sudo chown "$(id -u):$(id -g)" Fangde-V5.0-G240-International-6.1-amd64.iso
+
+      - name: 7. Xuất bản tệp ISO lên GitHub Releases
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v5.0-g240-intl-${{ github.run_number }}
+          name: "Fangde V5.0 G240 International (Kernel 6.1 LTS) Build #${{ github.run_number }}"
+          files: Fangde-V5.0-G240-International-6.1-amd64.iso
