@@ -6,6 +6,7 @@ output="${1:-/usr/lib/x86_64-linux-gnu/found-desktop/libcdos-desktop.so}"
 mutter_libdir="${2:-/usr/lib/x86_64-linux-gnu}"
 desktop_libdir="${3:-/usr/lib/x86_64-linux-gnu}"
 mutter_headers="$script_dir/mutter-6"
+croco_sources="$script_dir/libcroco"
 source_dir="$script_dir/found-desktop-4.0.5"
 
 work=$(mktemp -d)
@@ -18,6 +19,7 @@ ln -s "$mutter_libdir/mutter-6/libmutter-clutter-6.so.0.0.0" "$work/lib/"
 ln -s "$mutter_libdir/mutter-6/libmutter-cogl-6.so.0.0.0" "$work/lib/"
 ln -s "$mutter_libdir/mutter-6/libmutter-cogl-pango-6.so.0.0.0" "$work/lib/"
 ln -s "$mutter_libdir/mutter-6/libmutter-cogl-path-6.so.0.0.0" "$work/lib/"
+bash "$croco_sources/build.sh" "$work/lib/libcroco-0.6.so.3"
 
 for library in libmutter-6 mutter-clutter-6 mutter-cogl-6 mutter-cogl-pango-6; do
     soname="$library"
@@ -36,6 +38,15 @@ Libs: -L"\${libdir}" -Wl,--allow-shlib-undefined -l:$soname.so.0.0.0
 Cflags: -I"$mutter_headers" -I"$mutter_headers/clutter" -I"$mutter_headers/cogl" -DCLUTTER_ENABLE_EXPERIMENTAL_API -DCOGL_ENABLE_EXPERIMENTAL_API
 EOF
 done
+
+cat > "$work/pc/libcroco-0.6.pc" <<EOF
+Name: libcroco
+Description: Vendored libcroco 0.6.13
+Version: 0.6.13
+Requires: libxml-2.0 glib-2.0
+Libs: -L"$work/lib" -l:libcroco-0.6.so.3
+Cflags: -I"$croco_sources"
+EOF
 
 cat > "$work/pc/libfound-desktop-4.pc" <<EOF
 Name: libfound-desktop-4

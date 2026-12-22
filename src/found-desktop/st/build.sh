@@ -5,8 +5,14 @@ sources=$(cd "$(dirname "$0")" && pwd)
 output=$1
 mutter_libdir=${2:-/usr/lib/x86_64-linux-gnu}
 headers="${3:-$sources/../mutter-6}"
+croco_sources="${4:-$sources/../libcroco}"
 
-packages=(gtk+-3.0 gio-2.0 libxml-2.0 libcroco-0.6 graphene-1.0 glesv2 json-glib-1.0 gsettings-desktop-schemas)
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+
+bash "$croco_sources/build.sh" "$work/libcroco-0.6.so.3"
+
+packages=(gtk+-3.0 gio-2.0 libxml-2.0 graphene-1.0 glesv2 json-glib-1.0 gsettings-desktop-schemas)
 read -r -a cflags <<< "$(pkg-config --cflags "${packages[@]}")"
 read -r -a libs <<< "$(pkg-config --libs "${packages[@]}")"
 
@@ -16,11 +22,11 @@ gcc -std=gnu11 -O2 -fPIC -shared -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
     -Wl,--allow-shlib-undefined -Wl,--version-script="$sources/st.exports" \
     -Wl,-rpath,/usr/lib/x86_64-linux-gnu/mutter-6 \
     -I"$sources" -I"$sources/st" -I"$headers" -I"$headers/clutter" -I"$headers/cogl" \
-    -DG_LOG_DOMAIN='"St"' -DST_COMPILATION -DHAVE_CONFIG_H \
+    -I"$croco_sources" -DG_LOG_DOMAIN='"St"' -DST_COMPILATION -DHAVE_CONFIG_H \
     -DCLUTTER_ENABLE_EXPERIMENTAL_API -DCOGL_ENABLE_EXPERIMENTAL_API -DPREFIX='"/usr"' \
     -DLIBDIR='"/usr/lib/x86_64-linux-gnu"' -DPACKAGE_DATA_DIR='"/usr/share/found-desktop"' \
     "${cflags[@]}" "$sources"/st/st-*.c "$sources/st-enum-types.c" \
     "$mutter_libdir/mutter-6/libmutter-clutter-6.so.0.0.0" \
     "$mutter_libdir/mutter-6/libmutter-cogl-6.so.0.0.0" \
     "$mutter_libdir/libmutter-6.so.0.0.0" \
-    "${libs[@]}" -lm -o "$output"
+    "$work/libcroco-0.6.so.3" "${libs[@]}" -lm -o "$output"

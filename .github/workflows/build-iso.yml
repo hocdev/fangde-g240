@@ -1,4 +1,4 @@
-name: Build Fangde V5.0 G240 International ISO (Kernel 6.1 LTS)
+name: Build Fangde V5.0 G240 ISO (Kernel 6.1 LTS)
 
 on:
   workflow_dispatch:
@@ -41,7 +41,6 @@ jobs:
                 libgirepository1.0-dev \
                 libglib2.0-dev \
                 libxml2-dev \
-                libcroco3-dev \
                 libpolkit-agent-1-dev \
                 libstartup-notification0-dev \
                 libx11-dev \
@@ -212,18 +211,18 @@ jobs:
           sudo tee work/iso/boot/grub/grub.cfg > /dev/null << 'EOF'
           set default="0"
           set timeout=5
-          menuentry "Try or Install Fangde Desktop V5.0 G240 (International - Kernel 6.1 LTS)" {
+          menuentry "Try or Install Fangde Desktop V5.0 G240 (Kernel 6.1 LTS)" {
               linux /live/vmlinuz boot=live components locales=en_US.UTF-8 quiet splash ---
               initrd /live/initrd.img
           }
           EOF
 
-          sudo grub-mkrescue -o Fangde-V5.0-G240-International-6.1-amd64.iso work/iso
-          sudo chown "$(id -u):$(id -g)" Fangde-V5.0-G240-International-6.1-amd64.iso
+          sudo grub-mkrescue -o Fangde-V5.0-G240-6.1-amd64.iso work/iso
+          sudo chown "$(id -u):$(id -g)" Fangde-V5.0-G240-6.1-amd64.iso
 
       - name: 8. Xuất bản tệp ISO lên GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v5.0-g240-intl-${{ github.run_number }}
-          name: "Fangde V5.0 G240 International (Kernel 6.1 LTS) Build #${{ github.run_number }}"
-          files: Fangde-V5.0-G240-International-6.1-amd64.iso
+          name: "Fangde V5.0 G240 (Kernel 6.1 LTS) Build #${{ github.run_number }}"
+          files: Fangde-V5.0-G240-6.1-amd64.iso
