@@ -85,15 +85,13 @@ build_found_desktop() {
     local -a cdos_cflags=() cdos_libs=()
     read -r -a cdos_cflags <<< "$(pkg-config --cflags gio-2.0 atk-bridge-2.0 gtk+-3.0)"
     read -r -a cdos_libs <<< "$(pkg-config --libs gio-2.0 atk-bridge-2.0 gtk+-3.0)"
-    gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wall -Wextra -Wno-unused-parameter -rdynamic \
+    gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wall -Wextra -Wno-unused-parameter \
         "${cdos_cflags[@]}" \
         "$src_dir/src/cdos-desktop.c" \
-        "$src_dir/src/panel-launchers-directory.c" \
-        "$src_dir/src/app-button-style.c" \
         "$pkg_libdir/libcdos-desktop.so" \
         "$MUTTER_LIBDIR/libmutter-6.so.0.0.0" \
         "$MUTTER_LIBDIR/mutter-6/libmutter-clutter-6.so.0.0.0" \
-        "${cdos_libs[@]}" -Wl,--allow-shlib-undefined "-Wl,-rpath,$desktop_rpath" -ldl \
+        "${cdos_libs[@]}" -Wl,--allow-shlib-undefined "-Wl,-rpath,$desktop_rpath" \
         -o "$stage/usr/bin/cdos-desktop"
     strip --strip-unneeded "$stage/usr/bin/cdos-desktop"
     chmod 0755 "$stage/usr/bin/cdos-desktop"

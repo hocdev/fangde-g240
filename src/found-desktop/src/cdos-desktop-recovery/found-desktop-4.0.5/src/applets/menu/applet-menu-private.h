@@ -34,6 +34,6 @@
 #define MENU_RIGHT_PANEL_HEIGHT 680.0
 
 #define FAVORITES_FILE_URI (g_strconcat("", g_get_home_dir(), "/.cdos/configs/favorites-apps.xml", NULL))
-#define FAVORITES_SOURCE  "/usr/share/cdos-desktop/data/favorites-apps.xml"
+#define FAVORITES_SOURCE  "/usr/share/found-desktop/data/favorites-apps.xml"
 
 #endif //__APPLET_MENU_PRIVATE_H__
