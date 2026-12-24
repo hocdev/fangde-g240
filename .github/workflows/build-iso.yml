@@ -208,8 +208,7 @@ jobs:
               locales \
               fonts-wqy-microhei \
               fonts-noto-core \
-              sudo \
-              dpkg-dev
+              sudo
 
             # 3. Cấu hình ngôn ngữ Quốc tế (Tiếng Anh & Tiếng Việt)
             sed -i 's/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen
@@ -217,8 +216,8 @@ jobs:
             locale-gen
             update-locale LANG=en_US.UTF-8
 
-            # 4. Cài bộ lõi giao diện Fangde V5.0 G240 (Found 4.0) & tiện ích Quốc tế
-            DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            # 4. Cài bộ lõi giao diện Fangde V5.0 G240 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               found-desktop-environment \
               cdos-plymouth-theme-nfslogo \
               calamares \
@@ -232,6 +231,16 @@ jobs:
               cdos-picturebrowser \
               cdos-stacer \
               mintstick \
+              gnome-terminal \
+              gvfs-backends \
+              gvfs-fuse \
+              udisks2 \
+              polkitd \
+              pkexec \
+              xdg-user-dirs \
+              xdg-utils \
+              network-manager-gnome \
+              x11-xserver-utils \
               cinnamon-l10n- \
               gnome-control-center- \
               gnome-control-center-data-
