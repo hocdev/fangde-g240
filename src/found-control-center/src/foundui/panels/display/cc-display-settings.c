@@ -480,7 +480,7 @@ cc_display_settings_rebuild_ui (CcDisplaySettings *self)
       gtk_toggle_button_set_mode (GTK_TOGGLE_BUTTON (scale_btn), FALSE);
       g_object_set_data_full (G_OBJECT (scale_btn),
                               "scale",
-                              g_memdup (scale, sizeof (gdouble)),
+                              g_memdup2 (scale, sizeof (gdouble)),
                               g_free);
       gtk_widget_show (scale_btn);
       gtk_container_add (GTK_CONTAINER (self->scale_bbox), scale_btn);

@@ -2,126 +2,243 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC_ROOT="$SCRIPT_DIR"
 OUT_DIR="${1:-$SCRIPT_DIR/../custom-debs}"
-MUTTER_LIBDIR="${2:-/usr/lib/x86_64-linux-gnu}"
-DESKTOP_LIBDIR="${3:-/usr/lib/x86_64-linux-gnu}"
+
+source "$SCRIPT_DIR/branding.env"
+source "$SCRIPT_DIR/lib-build.sh"
 
 mkdir -p "$OUT_DIR"
 
-build_c_exec() {
-    local src="$1"
-    local out="$2"
-    shift 2
-    mkdir -p "$(dirname "$out")"
-    local -a cflags=() libs=()
-    if (($# > 0)); then
-        read -r -a cflags <<< "$(pkg-config --cflags "$@")"
-        read -r -a libs <<< "$(pkg-config --libs "$@")"
-    fi
-    gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
-        "${cflags[@]}" "$src" "${libs[@]}" -o "$out"
-    strip --strip-unneeded "$out"
-    chmod 0755 "$out"
-}
+declare -rA PKG_MAKE_OUTPUT=(
+  [libfound-gtk3]="usr/lib/x86_64-linux-gnu/libfound-gtk3.so.0.0.0"
+  [nemo-share]="usr/lib/x86_64-linux-gnu/nemo/extensions-3.0/libnemo-share.so"
+  [vos-installer]="usr/bin/vos-installer"
+)
 
-build_found_desktop_common() {
-    local src_dir="$SCRIPT_DIR/found-desktop-common"
-    local out_deb="$OUT_DIR/found-desktop-common_4.0.5-m117+1nfs5_all.deb"
-    local stage
-    stage=$(mktemp -d)
-    trap 'rm -rf -- "$stage"' RETURN
+build_pkg_archive() (
+  local name="$1"
+  local deb_file="$2"
+  local out_deb="$OUT_DIR/$deb_file"
+  local src_dir="$SRC_ROOT/$name"
+  local stage
+  stage=$(mktemp -d)
+  trap 'rm -rf -- "$stage"' EXIT
 
-    cp -a "$src_dir/." "$stage/"
-    chmod 0755 "$stage/DEBIAN/postinst"
-    (cd "$stage" && find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)
-    dpkg-deb --root-owner-group --build "$stage" "$out_deb"
-    echo "Built $out_deb"
-}
+  echo "=== Building $name -> $deb_file ==="
+  cp -a "$src_dir/." "$stage/"
 
-build_found_desktop() {
-    local src_dir="$SCRIPT_DIR/found-desktop"
-    local out_deb="$OUT_DIR/found-desktop_4.0.5-m117+1nfs5_amd64.deb"
-    local stage
-    stage=$(mktemp -d)
-    trap 'rm -rf -- "$stage"' RETURN
+  local built_path="${PKG_MAKE_OUTPUT[$name]:-}"
+  if [[ -n "$built_path" ]]; then
+    make -C "$stage/src" clean
+    make -C "$stage/src" -j"$VOS_JOBS" all
+    install -D -s -m 0755 "$stage/src/${built_path##*/}" "$stage/$built_path"
+  fi
 
-    cp -a "$src_dir/." "$stage/"
-    rm -rf -- "$stage/src"
-    chmod 0755 "$stage/DEBIAN/postinst"
-    chmod 0755 "$stage/usr/bin/cdos-launcher" "$stage/usr/bin/cdos-session-cdos" "$stage/usr/bin/found-systray-manager"
+  rm -rf -- "$stage/src" "$stage/taskbar"
 
-    echo "=== [1/4] Building helper executables ==="
-    build_c_exec "$src_dir/src/apt-tools-clear.c" "$stage/usr/bin/apt-tools-clear" glib-2.0
-    build_c_exec "$src_dir/src/apt-tools-remove.c" "$stage/usr/bin/apt-tools-remove" gio-unix-2.0 gtk+-3.0
-    build_c_exec "$src_dir/src/found-desktop-settings.c" "$stage/usr/bin/found-desktop-settings" gio-2.0
-    build_c_exec "$src_dir/src/found-screensaver.c" "$stage/usr/bin/found-screensaver" gio-2.0
-    build_c_exec "$src_dir/src/found-nm-dialogs.c" "$stage/usr/bin/found-nm-dialogs" libnm libnma gtk+-3.0
+  case "$name" in
+    vos-compat-libs)
+      local compat_libdir="$stage/usr/lib/x86_64-linux-gnu"
+      bash "$src_dir/src/icu67-data/build.sh" "$compat_libdir/libicudata.so.67.1"
+      bash "$src_dir/src/icu67/build.sh" "$compat_libdir"
+      bash "$src_dir/src/tracker/build.sh" "$compat_libdir"
+      bash "$src_dir/src/libbfd/build.sh" "$compat_libdir/libbfd-2.35.2-system.so"
+      bash "$src_dir/src/libcroco/build.sh" "$compat_libdir/libcroco-0.6.so.3.0.1"
+      bash "$src_dir/src/libwacom/build.sh" "$compat_libdir/libwacom.so.2.6.1"
+      bash "$src_dir/src/geocode/build.sh" "$compat_libdir/libgeocode-glib.so.0.0.0"
+      bash "$src_dir/src/gnome-desktop/build.sh" "$compat_libdir/libgnome-desktop-3.so.19.0.10"
+      ;;
+    libmutter-6-0)
+      bash "$src_dir/src/mutter/build.sh" "$stage/usr/lib/x86_64-linux-gnu/mutter-6"
+      ;;
+    mutter)
+      build_c_executable "$src_dir/src/mutter-restart-helper.c" \
+        "$stage/usr/libexec/mutter-restart-helper" x11 xcomposite
+      bash "$src_dir/src/wm/build.sh" "$stage" "$mutter_libdir"
+      ;;
+    libfound-desktop-4)
+      bash "$src_dir/src/build.sh" "$stage/usr/lib/x86_64-linux-gnu/libfound-desktop-4.so.0.0.0"
+      ;;
+    found-session)
+      local properties="$src_dir/src/properties"
+      local acceleration="$src_dir/src/acceleration"
+      local session_libexec="$stage/usr/lib/cdos-session"
 
-    local desktop_rpath="/usr/lib/x86_64-linux-gnu/mutter-6:/usr/lib/x86_64-linux-gnu/found-desktop"
-    mkdir -p "$stage/usr/libexec"
-    local -a gio_cflags=() gio_libs=()
-    read -r -a gio_cflags <<< "$(pkg-config --cflags gio-2.0)"
-    read -r -a gio_libs <<< "$(pkg-config --libs gio-2.0)"
-    gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wall -Wextra -Wno-unused-parameter \
-        "${gio_cflags[@]}" \
-        "$src_dir/src/cdos-user-verify.c" \
-        "$DESKTOP_LIBDIR/libfound-desktop-4.so.0.0.0" \
-        "${gio_libs[@]}" -Wl,--allow-shlib-undefined "-Wl,-rpath,$desktop_rpath" -lpam \
-        -o "$stage/usr/libexec/cdos-user-verify"
-    strip --strip-unneeded "$stage/usr/libexec/cdos-user-verify"
-    chmod 0755 "$stage/usr/libexec/cdos-user-verify"
+      compile_c "$stage/usr/bin/cdos-session-properties" \
+        -Wno-deprecated-declarations -I"$src_dir/src" -I"$properties" \
+        -DHAVE_CONFIG_H -DVERSION=PACKAGE_VERSION \
+        -DGTKBUILDER_DIR='"/usr/share/cdos-session"' \
+        -- "$properties"/*.c --pkg gtk+-3.0
+      build_c_executable "$src_dir/src/cdos-session-inhibit.c" \
+        "$stage/usr/bin/cdos-session-inhibit" gio-2.0
+      build_c_executable "$src_dir/src/cdos-session-quit.c" \
+        "$stage/usr/bin/cdos-session-quit" gio-2.0
+      bash "$src_dir/src/session-binary/build.sh" \
+        "$session_libexec/cdos-session-binary" "$SRC_ROOT/libfound-gtk3/src"
+      compile_c "$session_libexec/cdos-session-failed" \
+        -Wno-deprecated-declarations -I"$src_dir/src" \
+        -- "$src_dir/src/fail-dialog/gsm-fail-whale-dialog.c" \
+        --pkg gtk+-3.0 gdk-x11-3.0
 
-    echo "=== [2/4] Building libgvc.so and libst-1.0.so ==="
-    local pkg_libdir="$stage/usr/lib/x86_64-linux-gnu/found-desktop"
-    bash "$src_dir/src/gvc/build.sh" "$pkg_libdir/libgvc.so"
-    strip --strip-unneeded "$pkg_libdir/libgvc.so"
-    bash "$src_dir/src/st/build.sh" "$pkg_libdir/libst-1.0.so" "$MUTTER_LIBDIR"
-    strip --strip-unneeded "$pkg_libdir/libst-1.0.so"
+      local -A accel_deps=(
+        [check-accelerated]="gtk+-3.0 x11 epoxy"
+        [check-accelerated-gl-helper]="glib-2.0 x11 xcomposite gl"
+        [check-accelerated-gles-helper]="gtk+-3.0 x11 egl glesv2"
+      )
+      local helper
+      for helper in check-accelerated check-accelerated-gl-helper check-accelerated-gles-helper; do
+        local -a deps=()
+        read -r -a deps <<< "${accel_deps[$helper]}"
+        compile_c "$session_libexec/cdos-session-$helper" \
+          -I"$src_dir/src" -DLIBEXECDIR='"/usr/lib/cdos-session"' \
+          -DPKGDATADIR='"/usr/share/cdos-session"' \
+          -- "$acceleration/cdos-session-$helper.c" --pkg "${deps[@]}"
+      done
+      ;;
+    found-settings-daemon)
+      build_c_executable "$src_dir/src/mem-usage.c" "$stage/usr/bin/mem-usage"
+      make -B -C "$src_dir/src" -j"$VOS_JOBS" DESTDIR="$stage" \
+        FOUND_DESKTOP_LIBRARY="$found_desktop_libdir/libfound-desktop-4.so.0.0.0"
+      ;;
+    libnemo-extension1)
+      bash "$src_dir/src/build.sh" "$stage/usr/lib/x86_64-linux-gnu/libnemo-extension.so.1.4.0"
+      ;;
+    libxapp1)
+      bash "$src_dir/src/build.sh" "$stage"
+      ;;
+    nemo)
+      local nemo_libdir="$stage/usr/lib/x86_64-linux-gnu"
+      bash "$src_dir/src/dialogs/build.sh" "$stage/usr/bin" "$desktop_compat_libdir" \
+        nemo nemo-desktop nemo-open-with nemo-connect-server
+      bash "$src_dir/src/autorun/build.sh" "$stage/usr/bin/nemo-autorun-software"
+      bash "$src_dir/src/extensions-list/build.sh" \
+        "$nemo_libdir/nemo/nemo-extensions-list" "$SRC_ROOT/libnemo-extension1/src"
+      build_c_executable "$src_dir/src/mount-smb.c" "$stage/usr/bin/mount-smb" gio-2.0
+      build_c_executable "$src_dir/src/nemo-convert-metadata.c" \
+        "$nemo_libdir/nemo/nemo-convert-metadata" gio-2.0 libxml-2.0
+      ;;
+    nemo-print)
+      bash "$src_dir/src/build.sh" "$stage/usr/bin"
+      ;;
+    found-desktop)
+      build_c_executable "$src_dir/src/apt-tools-clear.c" "$stage/usr/bin/apt-tools-clear" glib-2.0
+      build_c_executable "$src_dir/src/apt-tools-remove.c" "$stage/usr/bin/apt-tools-remove" gio-unix-2.0 gtk+-3.0
+      build_c_executable "$src_dir/src/found-desktop-settings.c" "$stage/usr/bin/found-desktop-settings" gio-2.0
+      build_c_executable "$src_dir/src/found-screensaver.c" "$stage/usr/bin/found-screensaver" gio-2.0
+      build_c_executable "$src_dir/src/found-nm-dialogs.c" "$stage/usr/bin/found-nm-dialogs" libnm libnma gtk+-3.0
 
-    echo "=== [3/4] Building libcdos-desktop.so ==="
-    bash "$src_dir/src/cdos-desktop-recovery/build.sh" "$pkg_libdir/libcdos-desktop.so" "$MUTTER_LIBDIR" "$DESKTOP_LIBDIR"
+      local desktop_rpath="/usr/lib/x86_64-linux-gnu/mutter-6:/usr/lib/x86_64-linux-gnu/found-desktop"
+      compile_c "$stage/usr/libexec/cdos-user-verify" \
+        -Wall -Wextra -Wno-unused-parameter \
+        -- "$src_dir/src/cdos-user-verify.c" "$found_desktop_libdir/libfound-desktop-4.so.0.0.0" \
+        --pkg gio-2.0 \
+        --ldflag -Wl,--allow-shlib-undefined "-Wl,-rpath,$desktop_rpath" -lpam
 
-    echo "=== [4/4] Building cdos-desktop executable and packing .deb ==="
-    local -a cdos_cflags=() cdos_libs=()
-    read -r -a cdos_cflags <<< "$(pkg-config --cflags gio-2.0 atk-bridge-2.0 gtk+-3.0)"
-    read -r -a cdos_libs <<< "$(pkg-config --libs gio-2.0 atk-bridge-2.0 gtk+-3.0)"
-    gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wall -Wextra -Wno-unused-parameter \
-        "${cdos_cflags[@]}" \
-        "$src_dir/src/cdos-desktop.c" \
-        "$pkg_libdir/libcdos-desktop.so" \
-        "$MUTTER_LIBDIR/libmutter-6.so.0.0.0" \
-        "$MUTTER_LIBDIR/mutter-6/libmutter-clutter-6.so.0.0.0" \
-        "${cdos_libs[@]}" -Wl,--allow-shlib-undefined "-Wl,-rpath,$desktop_rpath" \
-        -o "$stage/usr/bin/cdos-desktop"
-    strip --strip-unneeded "$stage/usr/bin/cdos-desktop"
-    chmod 0755 "$stage/usr/bin/cdos-desktop"
+      local desktop_libdir="$stage/usr/lib/x86_64-linux-gnu/found-desktop"
+      bash "$src_dir/src/gvc/build.sh" "$desktop_libdir/libgvc.so"
+      bash "$src_dir/src/st/build.sh" "$desktop_libdir/libst-1.0.so" \
+        "$mutter_libdir" "$SRC_ROOT/vos-compat-libs/src/libcroco"
+      bash "$src_dir/src/cdos-desktop-recovery/build.sh" \
+        "$desktop_libdir/libcdos-desktop.so" "$mutter_libdir" "$found_desktop_libdir"
 
-    (cd "$stage" && find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)
-    dpkg-deb --root-owner-group --build "$stage" "$out_deb"
-    echo "Built $out_deb"
-}
+      compile_c "$stage/usr/bin/cdos-desktop" \
+        -Wall -Wextra -Wno-unused-parameter -rdynamic \
+        -- "$src_dir/src/cdos-desktop.c" \
+           "$desktop_libdir/libcdos-desktop.so" \
+           "$mutter_libdir/libmutter-6.so.0.0.0" \
+           "$mutter_libdir/mutter-6/libmutter-clutter-6.so.0.0.0" \
+        --pkg gio-2.0 atk-bridge-2.0 gtk+-3.0 \
+        --ldflag -Wl,--allow-shlib-undefined "-Wl,-rpath,$desktop_rpath" -ldl
+      ;;
+    found-control-center)
+      bash "$src_dir/src/build.sh" "$stage/usr/bin/found-control-center" \
+        "$desktop_compat_libdir" "$desktop_compat_libdir"
+      bash "$src_dir/src/search-provider/build.sh" \
+        "$stage/usr/libexec/gnome-control-center-search-provider"
+      build_c_executable "$src_dir/src/cc-remote-login-helper.c" \
+        "$stage/usr/libexec/cc-remote-login-helper" gio-2.0
+      build_c_executable "$src_dir/src/gnome-control-center-print-renderer.c" \
+        "$stage/usr/libexec/gnome-control-center-print-renderer" gtk+-3.0 epoxy
+      ;;
+  esac
 
-build_found_control_center() {
-    local src_dir="$SCRIPT_DIR/found-control-center"
-    local out_deb="$OUT_DIR/found-control-center_3.38.5-m120+1nfs5_amd64.deb"
-    local stage
-    stage=$(mktemp -d)
-    trap 'rm -rf -- "$stage"' RETURN
+  if [[ -f "$stage/symlinks.list" ]]; then
+    while IFS=$'\t' read -r link_rel link_target; do
+      [[ -z "$link_rel" ]] && continue
+      mkdir -p "$stage/$(dirname "$link_rel")"
+      ln -sfn "$link_target" "$stage/$link_rel"
+    done < "$stage/symlinks.list"
+    rm -f -- "$stage/symlinks.list"
+  fi
 
-    cp -a "$src_dir/." "$stage/"
-    rm -rf -- "$stage/src"
+  find "$stage" -type d -exec chmod 0755 {} +
+  chmod 0755 "$stage/DEBIAN"
+  local script
+  for script in preinst postinst prerm postrm; do
+    [[ -f "$stage/DEBIAN/$script" ]] && chmod 0755 "$stage/DEBIAN/$script"
+  done
+  local bin_dir
+  for bin_dir in usr/bin usr/sbin usr/libexec; do
+    [[ -d "$stage/$bin_dir" ]] && find "$stage/$bin_dir" -type f -exec chmod 0755 {} +
+  done
 
-    echo "=== Building found-control-center ==="
-    bash "$src_dir/src/build.sh" "$stage/usr/bin/found-control-center" "$DESKTOP_LIBDIR"
-    bash "$src_dir/src/search-provider/build.sh" "$stage/usr/libexec/gnome-control-center-search-provider"
-    build_c_exec "$src_dir/src/cc-remote-login-helper.c" "$stage/usr/libexec/cc-remote-login-helper" gio-2.0
-    build_c_exec "$src_dir/src/gnome-control-center-print-renderer.c" "$stage/usr/libexec/gnome-control-center-print-renderer" gtk+-3.0 epoxy
+  finalize_stage_binaries "$stage"
 
-    (cd "$stage" && find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)
-    dpkg-deb --root-owner-group --build "$stage" "$out_deb"
-    echo "Built $out_deb"
-}
+  local installed_kb
+  installed_kb="$(compute_installed_size "$stage")"
+  sed -i -e "s|^Installed-Size:.*|Installed-Size: $installed_kb|" "$stage/DEBIAN/control"
 
-build_found_desktop_common
-build_found_desktop
-build_found_control_center
+  (cd "$stage" && find usr etc -type f -print0 2>/dev/null | LC_ALL=C sort -z | xargs -0 -r md5sum > DEBIAN/md5sums)
+  package_deb "$stage" "$out_deb"
+  echo "Built $out_deb"
+)
+
+# 1. Stage-1 base libraries required by downstream packages
+mutter_deb="libmutter-6-0_3.36.11-m38+1vos5_amd64.deb"
+found_desktop_lib_deb="libfound-desktop-4_4.0.10-m1+2vos5_amd64.deb"
+compat_deb="vos-compat-libs_1.0+vos5_amd64.deb"
+found_gtk_deb="libfound-gtk3_4.0.0-m3+1vos5_amd64.deb"
+xapp_deb="libxapp1_2.0.7-1+vos5_amd64.deb"
+
+build_pkg_archive "libmutter-6-0" "$mutter_deb"
+build_pkg_archive "libfound-desktop-4" "$found_desktop_lib_deb"
+build_pkg_archive "vos-compat-libs" "$compat_deb"
+build_pkg_archive "libfound-gtk3" "$found_gtk_deb"
+build_pkg_archive "libxapp1" "$xapp_deb"
+
+dep_stage=$(mktemp -d)
+trap 'rm -rf -- "$dep_stage"' EXIT
+dpkg-deb -x "$OUT_DIR/$mutter_deb" "$dep_stage"
+mutter_libdir="$dep_stage/usr/lib/x86_64-linux-gnu"
+dpkg-deb -x "$OUT_DIR/$found_desktop_lib_deb" "$dep_stage/found-desktop-dep"
+found_desktop_libdir="$dep_stage/found-desktop-dep/usr/lib/x86_64-linux-gnu"
+for dependency_deb in "$found_gtk_deb" "$xapp_deb" "$compat_deb"; do
+  dpkg-deb -x "$OUT_DIR/$dependency_deb" "$dep_stage/desktop-deps"
+done
+desktop_compat_libdir="$dep_stage/desktop-deps/usr/lib/x86_64-linux-gnu"
+
+# 2. Remaining core packages & apps
+readonly -a PACKAGES=(
+  "found-desktop-common:found-desktop-common_4.0.5-m117+1nfs5_all.deb"
+  "found-desktop:found-desktop_4.0.5-m117+1nfs5_amd64.deb"
+  "found-control-center:found-control-center_3.38.5-m120+1nfs5_amd64.deb"
+  "found-session:found-session_3.22.7-m5+2vos5_amd64.deb"
+  "found-tools:found-tools_4.0.0-m18+1vos6_amd64.deb"
+  "found-settings-daemon:found-settings-daemon_4.0.4-m19+1vos5_amd64.deb"
+  "mutter-common:mutter-common_3.36.11-m38+1vos5_all.deb"
+  "mutter:mutter_3.36.11-m38+1vos5_amd64.deb"
+  "gir1.2-mutter-6:gir1.2-mutter-6_3.36.11-m38+1vos5_amd64.deb"
+  "xapps-common:xapps-common_2.0.7-1+vos5_all.deb"
+  "gir1.2-xapp-1.0:gir1.2-xapp-1.0_2.0.7-1+vos5_amd64.deb"
+  "libnemo-extension1:libnemo-extension1_4.8.6-m262+1vos5_amd64.deb"
+  "nemo-data:nemo-data_4.8.6-m262+1vos5_all.deb"
+  "gir1.2-nemo-3.0:gir1.2-nemo-3.0_4.8.6-m262+1vos5_amd64.deb"
+  "nemo-print:nemo-print_1.0.5-m2+1vos5_amd64.deb"
+  "nemo-share:nemo-share_3.2.0+2-m11+1vos5_amd64.deb"
+  "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
+  "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
+)
+for entry in "${PACKAGES[@]}"; do
+  build_pkg_archive "${entry%%:*}" "${entry#*:}"
+done

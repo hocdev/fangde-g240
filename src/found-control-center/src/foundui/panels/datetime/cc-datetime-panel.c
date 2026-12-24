@@ -508,7 +508,7 @@ location_changed_cb (CcDateTimePanel *self,
 
   self->current_location = location;
 
-  timezone = g_time_zone_new (location->zone);
+  timezone = g_time_zone_new_identifier (location->zone);
   if (timezone == NULL)
     timezone = g_time_zone_new_utc ();
   old_date = self->date;
