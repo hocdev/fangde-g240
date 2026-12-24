@@ -165,6 +165,12 @@ load_current (CcDisplayMatePanel *self)
         {
             const char *name = mate_rr_output_info_get_name (outputs[i]);
             const char *label = mate_rr_output_info_get_display_name (outputs[i]);
+            if (!label || !*label ||
+                g_ascii_strcasecmp (label, "Unknown") == 0 ||
+                g_strcmp0 (label, _("Unknown")) == 0)
+            {
+                label = name;
+            }
             gtk_combo_box_text_append (self->monitor, name, label ? label : name);
             connected++;
         }
