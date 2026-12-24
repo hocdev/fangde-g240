@@ -145,6 +145,11 @@ build_pkg_archive() (
       build_c_executable "$src_dir/src/gnome-control-center-print-renderer.c" \
         "$stage/usr/libexec/gnome-control-center-print-renderer" gtk+-3.0 epoxy
       ;;
+    vos-appstore)
+      local app="$stage/usr/share/vos-appstore"
+      sh "$src_dir/src/build-qt.sh" "$app/vos-all-apps"
+      chmod 0755 "$app/vos-all-apps" "$app/vos-package-action" "$app/vos-appstore.sh"
+      ;;
   esac
 
   if [[ -f "$stage/symlinks.list" ]]; then
@@ -226,6 +231,7 @@ readonly -a PACKAGES=(
   "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
   "nemo-share:nemo-share_3.2.0+2-m11+1vos5_amd64.deb"
   "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
+  "vos-appstore:vos-appstore_1.0.1-m50+1vos22_amd64.deb"
   "found-themes:found-themes_4.0.6-m4+1vos5_all.deb"
 )
 for entry in "${PACKAGES[@]}"; do

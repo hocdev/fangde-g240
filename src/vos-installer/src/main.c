@@ -378,16 +378,13 @@ static GtkWidget *build_sidebar(AppState *app) {
 }
 
 static GtkWidget *build_welcome_page(AppState *app) {
-    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 14);
-    gtk_container_set_border_width(GTK_CONTAINER(box), 24);
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+    gtk_container_set_border_width(GTK_CONTAINER(box), 20);
 
     GtkWidget *hdr = gtk_label_new("Welcome to VOS Desktop Installer");
     gtk_style_context_add_class(gtk_widget_get_style_context(hdr), "page-title");
     gtk_widget_set_halign(hdr, GTK_ALIGN_START);
     gtk_box_pack_start(GTK_BOX(box), hdr, FALSE, FALSE, 0);
-
-    GtkWidget *banner = load_scaled_image("welcome.png", 460, 200);
-    gtk_box_pack_start(GTK_BOX(box), banner, FALSE, FALSE, 4);
 
     guint64 ram_mb = vos_installer_get_ram_mb();
     gboolean is_root = (geteuid() == 0);
@@ -430,8 +427,8 @@ static GtkWidget *build_welcome_page(AppState *app) {
 }
 
 static GtkWidget *build_setup_page(AppState *app) {
-    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
-    gtk_container_set_border_width(GTK_CONTAINER(box), 24);
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    gtk_container_set_border_width(GTK_CONTAINER(box), 18);
 
     GtkWidget *hdr = gtk_label_new("Disk Partitioning & User Account");
     gtk_style_context_add_class(gtk_widget_get_style_context(hdr), "page-title");
@@ -439,7 +436,7 @@ static GtkWidget *build_setup_page(AppState *app) {
     gtk_box_pack_start(GTK_BOX(box), hdr, FALSE, FALSE, 0);
 
     GtkWidget *grid = gtk_grid_new();
-    gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
+    gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
     gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
 
     app->combo_disk = gtk_combo_box_text_new();
@@ -514,15 +511,12 @@ static GtkWidget *build_setup_page(AppState *app) {
 
 static GtkWidget *build_install_page(AppState *app) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
-    gtk_container_set_border_width(GTK_CONTAINER(box), 24);
+    gtk_container_set_border_width(GTK_CONTAINER(box), 20);
 
     GtkWidget *hdr = gtk_label_new("Installing VOS Desktop...");
     gtk_style_context_add_class(gtk_widget_get_style_context(hdr), "page-title");
     gtk_widget_set_halign(hdr, GTK_ALIGN_START);
     gtk_box_pack_start(GTK_BOX(box), hdr, FALSE, FALSE, 0);
-
-    GtkWidget *slide = load_scaled_image("slide1.png", 440, 210);
-    gtk_box_pack_start(GTK_BOX(box), slide, FALSE, FALSE, 4);
 
     app->progress_bar = gtk_progress_bar_new();
     gtk_box_pack_start(GTK_BOX(box), app->progress_bar, FALSE, FALSE, 0);
@@ -593,7 +587,7 @@ int main(int argc, char **argv) {
     app.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(app.window), "VOS Desktop Installer");
     gtk_window_set_icon_from_file(GTK_WINDOW(app.window), INSTALLER_ICON, NULL);
-    gtk_window_set_default_size(GTK_WINDOW(app.window), 780, 560);
+    gtk_window_set_default_size(GTK_WINDOW(app.window), 700, 420);
     g_signal_connect(app.window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
     g_signal_connect(app.window, "delete-event", G_CALLBACK(on_window_delete), &app);
 

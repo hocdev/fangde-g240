@@ -112,7 +112,8 @@ jobs:
                 libseccomp-dev iso-codes zlib1g-dev libsqlite3-dev libstemmer-dev uuid-dev \
                 libgail-3-dev libexif-dev libexempi-dev libffmpegthumbnailer-dev \
                 libxapp-dev \
-                libpoppler-glib-dev libpoppler-cpp-dev ghostscript poppler-utils
+                libpoppler-glib-dev libpoppler-cpp-dev ghostscript poppler-utils \
+                qtbase5-dev qtbase5-dev-tools
 
               bash src/build.sh custom-debs
               chmod 644 custom-debs/*.deb
@@ -226,6 +227,7 @@ jobs:
               found-desktop-environment \
               cdos-plymouth-theme-nfslogo \
               vos-installer \
+              vos-appstore \
               xfce4-screenshooter \
               nfs-drawing \
               file-roller \
