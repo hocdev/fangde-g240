@@ -222,6 +222,15 @@ jobs:
               file-roller- \
               nemo-fileroller-
 
+            # Kiểm tra đảm bảo không thiếu thư viện .so runtime nào cho found-desktop và found-control-center
+            for bin in /usr/bin/found-control-center /usr/bin/cdos-desktop /usr/lib/x86_64-linux-gnu/found-desktop/libcdos-desktop.so; do
+              if ldd \"\$bin\" | grep -q 'not found'; then
+                echo \"ERROR: Missing shared library in \$bin:\"
+                ldd \"\$bin\" | grep 'not found'
+                exit 1
+              fi
+            done
+
             # Dọn dẹp cấu hình tạm và bộ nhớ đệm trước khi đóng gói ISO
             apt-get clean
             rm -f /usr/sbin/policy-rc.d /etc/apt/sources.list.d/fangde-ui.list /etc/apt/preferences.d/fangde-priority
