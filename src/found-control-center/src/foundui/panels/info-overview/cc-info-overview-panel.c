@@ -815,35 +815,66 @@ info_overview_panel_setup_overview (CcInfoOverviewPanel *self)
   os_type_text = get_os_type ();
   cc_list_row_set_secondary_label (self->os_type_row, os_type_text);
 
-  os_name_text = get_os_name ();
-  cc_list_row_set_secondary_label (self->os_name_row, os_name_text);
-
-  release_type_text = get_release_type ();
-  cc_list_row_set_secondary_label (self->release_type_row, release_type_text);
+  g_autofree char *nfs_name = NULL;
+  g_autofree char *nfs_name_en = NULL;
+  g_autofree char *nfs_version = NULL;
+  g_autofree char *nfs_minor_version = NULL;
 
   if (g_file_get_contents ("/etc/nfs/info", &nfs_info_contents, NULL, NULL))
     {
       g_auto(GStrv) lines = g_strsplit (nfs_info_contents, "\n", -1);
       for (int i = 0; lines[i] != NULL; i++)
         {
-          if (g_str_has_prefix (lines[i], "SYSTEM_RECORD="))
+          const char *eq = strchr (lines[i], '=');
+          if (eq == NULL || lines[i][0] == '#')
+            continue;
+          g_autofree gchar *key = g_strstrip (g_strndup (lines[i], eq - lines[i]));
+          gchar *val = g_strstrip (g_strdup (eq + 1));
+          gsize len = strlen (val);
+          if (len >= 2 && ((val[0] == '"' && val[len - 1] == '"') ||
+                           (val[0] == '\'' && val[len - 1] == '\'')))
             {
-              gchar *val = g_strstrip (g_strdup (lines[i] + strlen ("SYSTEM_RECORD=")));
-              gsize len = strlen (val);
-              if (len >= 2 && ((val[0] == '"' && val[len - 1] == '"') ||
-                               (val[0] == '\'' && val[len - 1] == '\'')))
-                {
-                  val[len - 1] = '\0';
-                  memmove (val, val + 1, len - 1);
-                }
-              if (*val != '\0')
-                system_record_text = val;
-              else
-                g_free (val);
-              break;
+              val[len - 1] = '\0';
+              memmove (val, val + 1, len - 1);
             }
+          if (*val == '\0')
+            {
+              g_free (val);
+              continue;
+            }
+          if (g_str_equal (key, "NAME") && nfs_name == NULL)
+            nfs_name = val;
+          else if (g_str_equal (key, "NAME_EN") && nfs_name_en == NULL)
+            nfs_name_en = val;
+          else if (g_str_equal (key, "VERSION") && nfs_version == NULL)
+            nfs_version = val;
+          else if (g_str_equal (key, "MINOR_VERSION") && nfs_minor_version == NULL)
+            nfs_minor_version = val;
+          else if (g_str_equal (key, "SYSTEM_RECORD") && system_record_text == NULL)
+            system_record_text = val;
+          else
+            g_free (val);
         }
     }
+
+  const char *lang = g_getenv ("LANG");
+  if (lang != NULL && g_str_has_prefix (lang, "zh") && nfs_name != NULL)
+    os_name_text = g_strdup (nfs_name);
+  else if (nfs_name_en != NULL)
+    os_name_text = g_strdup (nfs_name_en);
+  else if (nfs_name != NULL)
+    os_name_text = g_strdup (nfs_name);
+  else
+    os_name_text = get_os_name ();
+  cc_list_row_set_secondary_label (self->os_name_row, os_name_text);
+
+  if (nfs_version != NULL && nfs_minor_version != NULL)
+    release_type_text = g_strconcat (nfs_version, "-", nfs_minor_version, NULL);
+  else if (nfs_version != NULL)
+    release_type_text = g_strdup (nfs_version);
+  else
+    release_type_text = get_release_type ();
+  cc_list_row_set_secondary_label (self->release_type_row, release_type_text);
 
   if (system_record_text == NULL)
     system_record_text = cc_os_release_get_value ("SYSTEM_RECORD");

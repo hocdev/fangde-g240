@@ -188,6 +188,11 @@ jobs:
               dbus-x11 \
               network-manager \
               lightdm \
+              alsa-utils \
+              pulseaudio \
+              pulseaudio-utils \
+              libcanberra-pulse \
+              sound-theme-freedesktop \
               locales \
               fonts-wqy-microhei \
               fonts-noto-core \

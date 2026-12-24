@@ -42,7 +42,6 @@ static const char *const panels[] = {
   "network",
   "wifi",
   "notifications",
-  "online-accounts",
   "power",
   "printers",
   "region",
