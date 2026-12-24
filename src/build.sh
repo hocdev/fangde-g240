@@ -182,13 +182,27 @@ build_pkg_archive() (
     [[ -d "$stage/$bin_dir" ]] && find "$stage/$bin_dir" -type f -exec chmod 0755 {} +
   done
 
+  if [[ -d "$stage/etc/skel/Desktop" ]]; then
+    find "$stage/etc/skel/Desktop" -type f -name '*.sh' -exec chmod 0755 {} +
+  fi
+
   finalize_stage_binaries "$stage"
 
   local installed_kb
   installed_kb="$(compute_installed_size "$stage")"
   sed -i -e "s|^Installed-Size:.*|Installed-Size: $installed_kb|" "$stage/DEBIAN/control"
 
-  (cd "$stage" && find usr etc -type f -print0 2>/dev/null | LC_ALL=C sort -z | xargs -0 -r md5sum > DEBIAN/md5sums)
+  (
+    cd "$stage"
+    local -a md5_dirs=()
+    local d
+    for d in usr etc; do
+      [[ -d "$d" ]] && md5_dirs+=("$d")
+    done
+    if ((${#md5_dirs[@]} > 0)); then
+      find "${md5_dirs[@]}" -type f -print0 | LC_ALL=C sort -z | xargs -0 -r md5sum > DEBIAN/md5sums
+    fi
+  )
   package_deb "$stage" "$out_deb"
   echo "Built $out_deb"
 )
