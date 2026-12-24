@@ -1119,7 +1119,14 @@ static gboolean
 play_login_sound_cb (gpointer user_data)
 {
     (void) user_data;
-    cdos_sound_manager_play ("login");
+    g_autofree gchar *marker = g_build_filename (g_get_user_runtime_dir (),
+                                                 "cdos-login-sound-played",
+                                                 NULL);
+    if (!g_file_test (marker, G_FILE_TEST_EXISTS))
+    {
+        g_file_set_contents (marker, "1\n", 2, NULL);
+        cdos_sound_manager_play ("login");
+    }
     return G_SOURCE_REMOVE;
 }
 

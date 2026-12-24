@@ -13,6 +13,7 @@ mkdir -p "$OUT_DIR"
 declare -rA PKG_MAKE_OUTPUT=(
   [libfound-gtk3]="usr/lib/x86_64-linux-gnu/libfound-gtk3.so.0.0.0"
   [nemo-share]="usr/lib/x86_64-linux-gnu/nemo/extensions-3.0/libnemo-share.so"
+  [vos-installer]="usr/bin/vos-installer"
 )
 
 build_pkg_archive() (
@@ -166,7 +167,7 @@ build_pkg_archive() (
     [[ -d "$stage/$bin_dir" ]] && find "$stage/$bin_dir" -type f -exec chmod 0755 {} +
   done
   if [[ -d "$stage/etc/skel/Desktop" ]]; then
-    find "$stage/etc/skel/Desktop" -type f -name '*.sh' -exec chmod 0755 {} +
+    find "$stage/etc/skel/Desktop" -type f \( -name '*.sh' -o -name '*.desktop' \) -exec chmod 0755 {} +
   fi
 
   finalize_stage_binaries "$stage"
@@ -224,6 +225,7 @@ readonly -a PACKAGES=(
   "gir1.2-nemo-3.0:gir1.2-nemo-3.0_4.8.6-m262+1vos5_amd64.deb"
   "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
   "nemo-share:nemo-share_3.2.0+2-m11+1vos5_amd64.deb"
+  "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
 )
 for entry in "${PACKAGES[@]}"; do
   build_pkg_archive "${entry%%:*}" "${entry#*:}"

@@ -225,8 +225,7 @@ jobs:
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               found-desktop-environment \
               cdos-plymouth-theme-nfslogo \
-              calamares \
-              nfs-installer-settings \
+              vos-installer \
               xfce4-screenshooter \
               nfs-drawing \
               file-roller \
@@ -243,6 +242,7 @@ jobs:
               pkexec \
               xdg-user-dirs \
               xdg-utils \
+              libglib2.0-bin \
               network-manager-gnome \
               x11-xserver-utils \
               cinnamon-l10n- \
@@ -259,7 +259,7 @@ jobs:
             done
 
             # Hỗ trợ chế độ OnlyInstall từ menu boot (tham số kernel only-installer)
-            printf '#!/bin/sh\ngrep -qw only-installer /proc/cmdline || exit 0\nexec /usr/bin/install-nfs\n' > /usr/local/bin/only-installer-launch
+            printf '#!/bin/sh\ngrep -qw only-installer /proc/cmdline || exit 0\nexec /usr/bin/vos-launch-installer\n' > /usr/local/bin/only-installer-launch
             chmod +x /usr/local/bin/only-installer-launch
 
             mkdir -p /etc/xdg/autostart
@@ -285,6 +285,7 @@ jobs:
           echo "Fangde Desktop 5.0 G240" | sudo tee work/iso/.disk/info > /dev/null
 
           sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
+          (cd work/iso && sudo sh -c 'sha256sum live/filesystem.squashfs > sha256sum.txt')
           KVER=$(basename "$(ls work/chroot/boot/vmlinuz-*-amd64 | head -n 1)" | sed 's/^vmlinuz-//')
           sudo cp "work/chroot/boot/vmlinuz-${KVER}" work/iso/live/vmlinuz
           sudo cp "work/chroot/boot/initrd.img-${KVER}" work/iso/live/initrd.img
