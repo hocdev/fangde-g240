@@ -130,7 +130,7 @@ transform_binding_to_accel (GBinding     *binding,
                             GValue       *to_value,
                             gpointer      user_data)
 {
-  g_autoptr(GObject) source = g_binding_dup_source (binding);
+  GObject *source = g_binding_get_source (binding);
   CcKeyboardItem *item;
   CcKeyCombo *combo;
   gchar *accelerator;

@@ -79,7 +79,7 @@ network_panel_lib = static_library(
   sources: sources,
   include_directories: [top_inc, common_inc],
   dependencies: deps,
-  c_args: cflags,
+  c_args: cflags + ['-Wno-deprecated-declarations'],
   link_with: libconnection_editor
 )
 panels_libs += network_panel_lib

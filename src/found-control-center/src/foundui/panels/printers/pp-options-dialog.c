@@ -565,7 +565,7 @@ populate_options_real (PpOptionsDialog *self)
       if (ppd_file)
         {
           ppdMarkDefaults (ppd_file);
-          ppdMarkOptions (ppd_file,
+          cupsMarkOptions (ppd_file,
                            self->destination->num_options,
                            self->destination->options);
 
