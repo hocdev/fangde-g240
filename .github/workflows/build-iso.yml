@@ -229,7 +229,7 @@ jobs:
               nemo-fileroller \
               nfs-fontmanager \
               mpv \
-              cdos-picturebrowser \
+              eog \
               cdos-stacer \
               mintstick \
               gnome-terminal \

@@ -76,7 +76,6 @@ CORE_PKGS=(
   libfound-gtk-data
   nemo-share
   cdos-plymouth-theme-nfslogo
-  cdos-picturebrowser
   cdos-stacer
   mintstick
   nfs-drawing
@@ -84,6 +83,7 @@ CORE_PKGS=(
   nfs-installer-settings
   # Debian 13 native replacements (5)
   calamares
+  eog
   file-roller
   nemo-fileroller
   mpv
@@ -150,7 +150,7 @@ ELF_TARGETS=(
   /usr/lib/x86_64-linux-gnu/nemo/extensions-3.0/libnemo-share.so
   /usr/bin/calamares
   /usr/bin/stacer
-  /usr/bin/cdos-picturebrowser
+  /usr/bin/eog
 )
 
 ldd_ok=0
@@ -253,7 +253,7 @@ check_cmd "found-control-center --version" found-control-center --version
 check_cmd "mpv --version" mpv --version
 check_cmd "file-roller --version" file-roller --version
 check_cmd "xfce4-screenshooter --version" xfce4-screenshooter --version
-for app in calamares stacer cdos-picturebrowser mintstick; do
+for app in calamares stacer eog mintstick; do
   if command -v "$app" >/dev/null 2>&1; then
     ok "App binary present: $app ($(command -v "$app"))"
   else

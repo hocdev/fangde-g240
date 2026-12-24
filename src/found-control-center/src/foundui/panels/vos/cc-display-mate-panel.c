@@ -104,12 +104,16 @@ select_monitor (CcDisplayMatePanel *self)
     mate_rr_output_info_get_geometry (self->selected, &x, &y, &width, &height);
 
     g_autofree char *current = g_strdup_printf ("%dx%d@%d", width, height, rate);
+    g_autoptr(GHashTable) seen = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
     for (gsize i = 0; modes && modes[i]; i++)
     {
         unsigned mode_width = mate_rr_mode_get_width (modes[i]);
         unsigned mode_height = mate_rr_mode_get_height (modes[i]);
         int hz = mate_rr_mode_get_freq (modes[i]);
         g_autofree char *mode_id = g_strdup_printf ("%ux%u@%d", mode_width, mode_height, hz);
+        if (g_hash_table_contains (seen, mode_id))
+            continue;
+        g_hash_table_add (seen, g_strdup (mode_id));
         g_autofree char *label = g_strdup_printf (_("%u × %u (%d Hz)"), mode_width, mode_height, hz);
         gtk_combo_box_text_append (self->mode, mode_id, label);
     }
@@ -373,6 +377,15 @@ cc_display_mate_panel_init (CcDisplayMatePanel *self)
     self->monitor = GTK_COMBO_BOX_TEXT (gtk_combo_box_text_new ());
     self->mode = GTK_COMBO_BOX_TEXT (gtk_combo_box_text_new ());
     self->rotation = GTK_COMBO_BOX_TEXT (gtk_combo_box_text_new ());
+    {
+        g_autoptr(GtkCssProvider) list_css = gtk_css_provider_new ();
+        gtk_css_provider_load_from_data (list_css, "combobox { -GtkComboBox-appears-as-list: 1; }", -1, NULL);
+        GtkWidget *combos[] = { GTK_WIDGET (self->monitor), GTK_WIDGET (self->mode), GTK_WIDGET (self->rotation) };
+        for (gsize i = 0; i < G_N_ELEMENTS (combos); i++)
+            gtk_style_context_add_provider (gtk_widget_get_style_context (combos[i]),
+                                            GTK_STYLE_PROVIDER (list_css),
+                                            GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    }
     gtk_combo_box_text_append_text (self->rotation, _("Normal"));
     gtk_combo_box_text_append_text (self->rotation, _("Left"));
     gtk_combo_box_text_append_text (self->rotation, _("Right"));
