@@ -101,5 +101,27 @@ build_found_desktop() {
     echo "Built $out_deb"
 }
 
+build_found_control_center() {
+    local src_dir="$SCRIPT_DIR/found-control-center"
+    local out_deb="$OUT_DIR/found-control-center_3.38.5-m120+1nfs5_amd64.deb"
+    local stage
+    stage=$(mktemp -d)
+    trap 'rm -rf -- "$stage"' RETURN
+
+    cp -a "$src_dir/." "$stage/"
+    rm -rf -- "$stage/src"
+
+    echo "=== Building found-control-center ==="
+    bash "$src_dir/src/build.sh" "$stage/usr/bin/found-control-center" "$DESKTOP_LIBDIR"
+    bash "$src_dir/src/search-provider/build.sh" "$stage/usr/libexec/gnome-control-center-search-provider"
+    build_c_exec "$src_dir/src/cc-remote-login-helper.c" "$stage/usr/libexec/cc-remote-login-helper" gio-2.0
+    build_c_exec "$src_dir/src/gnome-control-center-print-renderer.c" "$stage/usr/libexec/gnome-control-center-print-renderer" gtk+-3.0 epoxy
+
+    (cd "$stage" && find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)
+    dpkg-deb --root-owner-group --build "$stage" "$out_deb"
+    echo "Built $out_deb"
+}
+
 build_found_desktop_common
 build_found_desktop
+build_found_control_center

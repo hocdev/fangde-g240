@@ -15,10 +15,10 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h
 
-      - name: 2. Tải mã nguồn và 75 gói .deb G240 Quốc tế từ Repository
+      - name: 2. Tải mã nguồn và 74 gói .deb G240 Quốc tế từ Repository
         uses: actions/checkout@v6
 
-      - name: 3. Biên dịch & đóng gói found-desktop + found-desktop-common từ mã nguồn (Debian 11 container)
+      - name: 3. Biên dịch & đóng gói found-desktop, found-desktop-common, found-control-center từ mã nguồn (Debian 11 container)
         run: |
           set -euo pipefail
           docker run --rm \
@@ -66,17 +66,55 @@ jobs:
                 libjson-glib-dev \
                 libgles2-mesa-dev \
                 libcairo2-dev \
-                libpango1.0-dev
+                libpango1.0-dev \
+                autoconf \
+                automake \
+                libtool \
+                autopoint \
+                gettext \
+                itstool \
+                libgnome-desktop-3-dev \
+                libcups2-dev \
+                libhandy-1-dev \
+                libgoa-backend-1.0-dev \
+                libgsound-dev \
+                libgtop2-dev \
+                libibus-1.0-dev \
+                libkrb5-dev \
+                libmm-glib-dev \
+                libpwquality-dev \
+                libselinux1-dev \
+                libsmbclient-dev \
+                libsoup2.4-dev \
+                libssl-dev \
+                libwacom-dev \
+                libxi-dev \
+                libepoxy-dev \
+                libcolord-dev \
+                libcolord-gtk-dev \
+                libgrilo-0.3-dev \
+                libudisks2-dev \
+                libmate-desktop-dev \
+                libqpdf-dev \
+                libpoppler-cpp-dev \
+                liblcms2-dev \
+                libjpeg-dev \
+                libpng-dev \
+                libtiff-dev \
+                libfontconfig1-dev \
+                libexif-dev \
+                libdbus-glib-1-dev
 
               mkdir -p /tmp/deps
               dpkg-deb -x custom-debs/libmutter-6-0_*.deb /tmp/deps
               dpkg-deb -x custom-debs/libfound-desktop-4_*.deb /tmp/deps
+              dpkg-deb -x custom-debs/libfound-gtk3_*.deb /tmp/deps
               dep_libdir="/tmp/deps/usr/lib/x86_64-linux-gnu"
 
               bash src/build.sh custom-debs "$dep_libdir" "$dep_libdir"
-              chmod 644 custom-debs/found-desktop*.deb
+              chmod 644 custom-debs/found-desktop*.deb custom-debs/found-control-center*.deb
             '
-          sudo chown "$(id -u):$(id -g)" custom-debs/found-desktop*.deb
+          sudo chown "$(id -u):$(id -g)" custom-debs/found-desktop*.deb custom-debs/found-control-center*.deb
 
       - name: 4. Cài đặt công cụ đóng gói ISO và tạo Local APT Repo
         run: |
