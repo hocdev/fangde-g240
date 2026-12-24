@@ -12,6 +12,7 @@ mkdir -p "$OUT_DIR"
 
 declare -rA PKG_MAKE_OUTPUT=(
   [libfound-gtk3]="usr/lib/x86_64-linux-gnu/libfound-gtk3.so.0.0.0"
+  [nemo-share]="usr/lib/x86_64-linux-gnu/nemo/extensions-3.0/libnemo-share.so"
 )
 
 build_pkg_archive() (
@@ -222,6 +223,7 @@ readonly -a PACKAGES=(
   "nemo-data:nemo-data_4.8.6-m262+1vos5_all.deb"
   "gir1.2-nemo-3.0:gir1.2-nemo-3.0_4.8.6-m262+1vos5_amd64.deb"
   "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
+  "nemo-share:nemo-share_3.2.0+2-m11+1vos5_amd64.deb"
 )
 for entry in "${PACKAGES[@]}"; do
   build_pkg_archive "${entry%%:*}" "${entry#*:}"

@@ -127,8 +127,12 @@ jobs:
             debian-archive-keyring \
             squashfs-tools \
             xorriso \
+            isolinux \
+            syslinux-common \
+            grub-common \
             grub-pc-bin \
             grub-efi-amd64-bin \
+            dosfstools \
             mtools \
             dpkg-dev
 
@@ -226,7 +230,6 @@ jobs:
               xfce4-screenshooter \
               nfs-drawing \
               file-roller \
-              nemo-fileroller \
               nfs-fontmanager \
               mpv \
               eog \
@@ -255,6 +258,13 @@ jobs:
               fi
             done
 
+            # Hỗ trợ chế độ OnlyInstall từ menu boot (tham số kernel only-installer)
+            printf '#!/bin/sh\ngrep -qw only-installer /proc/cmdline || exit 0\nexec /usr/bin/install-nfs\n' > /usr/local/bin/only-installer-launch
+            chmod +x /usr/local/bin/only-installer-launch
+
+            mkdir -p /etc/xdg/autostart
+            printf '[Desktop Entry]\nType=Application\nName=Only Installer Auto-Launch\nExec=/usr/local/bin/only-installer-launch\nStartupNotify=false\nNoDisplay=true\n' > /etc/xdg/autostart/only-installer.desktop
+
             # Đặt tên thiết bị mặc định là VOS
             echo 'VOS' > /etc/hostname
             if ! grep -qE '(^|[[:space:]])VOS($|[[:space:]])' /etc/hosts; then
@@ -269,21 +279,161 @@ jobs:
 
       - name: 7. Nén SquashFS và đóng gói tệp ISO
         run: |
-          sudo mkdir -p work/iso/{live,boot/grub}
-          sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
-          sudo cp work/chroot/boot/vmlinuz-*-amd64 work/iso/live/vmlinuz
-          sudo cp work/chroot/boot/initrd.img-*-amd64 work/iso/live/initrd.img
+          set -euo pipefail
+          sudo rm -rf work/iso work/grub-embed.cfg
+          sudo mkdir -p work/iso/{live,isolinux,boot/grub,EFI/boot,.disk}
+          echo "Fangde Desktop 5.0 G240" | sudo tee work/iso/.disk/info > /dev/null
 
-          sudo tee work/iso/boot/grub/grub.cfg > /dev/null << 'EOF'
+          sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
+          KVER=$(basename "$(ls work/chroot/boot/vmlinuz-*-amd64 | head -n 1)" | sed 's/^vmlinuz-//')
+          sudo cp "work/chroot/boot/vmlinuz-${KVER}" work/iso/live/vmlinuz
+          sudo cp "work/chroot/boot/initrd.img-${KVER}" work/iso/live/initrd.img
+
+          # 1. Cấu hình menu ISOLINUX (Legacy BIOS) giống tệp ISO gốc
+          sudo cp /usr/lib/ISOLINUX/isolinux.bin work/iso/isolinux/
+          sudo cp /usr/lib/syslinux/modules/bios/ldlinux.c32 \
+                  /usr/lib/syslinux/modules/bios/libcom32.c32 \
+                  /usr/lib/syslinux/modules/bios/libutil.c32 \
+                  /usr/lib/syslinux/modules/bios/libmenu.c32 \
+                  /usr/lib/syslinux/modules/bios/vesamenu.c32 \
+                  work/iso/isolinux/
+          sudo cp boot/splash.png work/iso/isolinux/splash.png
+
+          sudo tee work/iso/isolinux/isolinux.cfg > /dev/null << 'EOF'
+          # D-I config version 2.0
+          path
+          include menu.cfg
+          default vesamenu.c32
+          prompt 0
+          timeout 100
+          EOF
+
+          sudo tee work/iso/isolinux/stdmenu.cfg > /dev/null << 'EOF'
+          menu background splash.png
+          menu color title	* #FFFFFFFF *
+          menu color border	* #00000000 #00000000 none
+          menu color sel		* #ffffffff #76a1d0ff *
+          menu color hotsel	1;7;37;40 #ffffffff #76a1d0ff *
+          menu color tabmsg	* #ffffffff #00000000 *
+          menu color help		37;40 #ffdddd00 #00000000 none
+          menu vshift 8
+          menu rows 8
+          menu helpmsgrow 14
+          menu cmdlinerow 16
+          menu timeoutrow 16
+          menu tabmsgrow 18
+          menu tabmsg Press ENTER to boot or TAB to edit a menu entry
+          EOF
+
+          sudo tee work/iso/isolinux/menu.cfg > /dev/null << EOF
+          INCLUDE stdmenu.cfg
+          MENU title Main Menu
+          DEFAULT live
+
+          LABEL live
+            MENU LABEL Fangde Desktop 5.0 Live (kernel ${KVER})
+            SAY "Booting Fangde Desktop V5.0 Live (kernel ${KVER})..."
+            LINUX /live/vmlinuz
+            APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS locales=en_US.UTF-8 quiet splash
+
+          LABEL onlyinstall
+            MENU LABEL Fangde Desktop 5.0 OnlyInstall (kernel ${KVER})
+            SAY "Booting Fangde Desktop V5.0 OnlyInstall Mode (kernel ${KVER})..."
+            LINUX /live/vmlinuz
+            APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS locales=en_US.UTF-8 quiet splash only-installer
+
+          LABEL mainmenu
+            MENU LABEL Back
+            MENU EXIT
+            MENU END
+
+          MENU clear
+          EOF
+
+          # 2. Cấu hình menu GRUB2 (UEFI) có ảnh nền splash.png và menu lựa chọn
+          sudo cp /usr/share/grub/unicode.pf2 work/iso/boot/grub/unicode.pf2
+          sudo tee work/iso/boot/grub/grub.cfg > /dev/null << EOF
+          if loadfont /boot/grub/unicode.pf2 ; then
+            set gfxmode=800x600
+            set gfxpayload=keep
+            insmod all_video
+            insmod efi_gop
+            insmod efi_uga
+            insmod video_bochs
+            insmod video_cirrus
+            insmod gfxterm
+            insmod png
+            terminal_output gfxterm
+          fi
+
+          if background_image /isolinux/splash.png; then
+            set color_normal=light-gray/black
+            set color_highlight=white/black
+            set menu_color_normal=white/black
+            set menu_color_highlight=white/light-blue
+          else
+            set menu_color_normal=cyan/blue
+            set menu_color_highlight=white/blue
+          fi
+
           set default="0"
-          set timeout=5
-          menuentry "Try or Install Fangde Desktop V5.0 G240 (Kernel 6.1 LTS)" {
-              linux /live/vmlinuz boot=live components hostname=VOS locales=en_US.UTF-8 quiet splash ---
-              initrd /live/initrd.img
+          set timeout=10
+          if [ "\${iso_path}" ] ; then
+            set loopback="findiso=\${iso_path}"
+            export loopback
+          fi
+
+          menuentry "Fangde Desktop 5.0 Live (kernel ${KVER})" {
+            linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS locales=en_US.UTF-8 quiet splash
+            initrd /live/initrd.img
+          }
+
+          menuentry "Fangde Desktop 5.0 OnlyInstall (kernel ${KVER})" {
+            linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS locales=en_US.UTF-8 quiet splash only-installer
+            initrd /live/initrd.img
           }
           EOF
 
-          sudo grub-mkrescue -o Fangde-V5.0-G240-6.1-amd64.iso work/iso
+          sudo tee work/iso/boot/grub/loopback.cfg > /dev/null << 'EOF'
+          source /boot/grub/grub.cfg
+          EOF
+
+          # 3. Tạo ảnh khởi động UEFI (EFI/boot/bootx64.efi & boot/grub/efi.img)
+          sudo tee work/grub-embed.cfg > /dev/null << 'EOF'
+          search --no-floppy --set=root --file /.disk/info
+          configfile ($root)/boot/grub/grub.cfg
+          EOF
+
+          sudo grub-mkstandalone \
+            --format=x86_64-efi \
+            --output=work/iso/EFI/boot/bootx64.efi \
+            --locales="" \
+            --fonts="" \
+            "boot/grub/grub.cfg=work/grub-embed.cfg"
+
+          EFI_IMG_MB=$(( $(stat -c%s work/iso/EFI/boot/bootx64.efi) / 1048576 + 4 ))
+          sudo dd if=/dev/zero of=work/iso/boot/grub/efi.img bs=1M count="${EFI_IMG_MB}"
+          sudo mkfs.vfat work/iso/boot/grub/efi.img
+          sudo mmd -i work/iso/boot/grub/efi.img ::/EFI ::/EFI/boot
+          sudo mcopy -i work/iso/boot/grub/efi.img work/iso/EFI/boot/bootx64.efi ::/EFI/boot/bootx64.efi
+
+          # 4. Đóng gói ISO hybrid hỗ trợ cả Legacy BIOS (ISOLINUX) và UEFI (GRUB2)
+          sudo xorriso -as mkisofs \
+            -iso-level 3 \
+            -full-iso9660-filenames \
+            -volid "FANGDE_5_0_G240" \
+            -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin \
+            -eltorito-boot isolinux/isolinux.bin \
+            -no-emul-boot \
+            -boot-load-size 4 \
+            -boot-info-table \
+            --eltorito-catalog isolinux/boot.cat \
+            -eltorito-alt-boot \
+            -e boot/grub/efi.img \
+            -no-emul-boot \
+            -isohybrid-gpt-basdat \
+            -output Fangde-V5.0-G240-6.1-amd64.iso \
+            work/iso
           sudo chown "$(id -u):$(id -g)" Fangde-V5.0-G240-6.1-amd64.iso
 
       - name: 8. Xuất bản tệp ISO lên GitHub Releases
