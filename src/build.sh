@@ -13,7 +13,6 @@ mkdir -p "$OUT_DIR"
 declare -rA PKG_MAKE_OUTPUT=(
   [libfound-gtk3]="usr/lib/x86_64-linux-gnu/libfound-gtk3.so.0.0.0"
   [nemo-share]="usr/lib/x86_64-linux-gnu/nemo/extensions-3.0/libnemo-share.so"
-  [vos-installer]="usr/bin/vos-installer"
 )
 
 build_pkg_archive() (
@@ -237,7 +236,6 @@ readonly -a PACKAGES=(
   "nemo-print:nemo-print_1.0.5-m2+1vos5_amd64.deb"
   "nemo-share:nemo-share_3.2.0+2-m11+1vos5_amd64.deb"
   "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
-  "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
 )
 for entry in "${PACKAGES[@]}"; do
   build_pkg_archive "${entry%%:*}" "${entry#*:}"

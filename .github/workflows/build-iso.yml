@@ -192,7 +192,8 @@ APT_EOF
               vos-compat-libs \
               found-desktop-environment \
               cdos-plymouth-theme-nfslogo \
-              vos-installer \
+              calamares \
+              nfs-installer-settings \
               nfs-drawing \
               nfs-fontmanager \
               cdos-picturebrowser \
@@ -212,7 +213,7 @@ APT_EOF
               /usr/bin/cdos-desktop \
               /usr/lib/x86_64-linux-gnu/found-desktop/libcdos-desktop.so \
               /usr/bin/nemo \
-              /usr/bin/vos-installer; do
+              /usr/bin/calamares; do
               if ldd \"\$bin\" | grep -q 'not found'; then
                 echo \"ERROR: Missing shared library in \$bin:\"
                 ldd \"\$bin\" | grep 'not found'
