@@ -1,4 +1,6 @@
 /etc/desktop/blacklist.d/systray
+/etc/live/config.conf.d/10-fangde.conf
+/etc/nfs/info
 /etc/pam.d/cdos-screensaver
 /etc/pam.d/cdos-screensaver-mix
 /etc/pam.d/cdos-screensaver-qr

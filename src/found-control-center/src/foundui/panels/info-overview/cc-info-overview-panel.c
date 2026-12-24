@@ -793,7 +793,7 @@ info_overview_panel_setup_overview (CcInfoOverviewPanel *self)
   g_autofree char *os_name_text = NULL;
   g_autofree char *release_type_text = NULL;
   g_autofree char *system_record_text = NULL;
-  g_autoptr(GKeyFile) build_info = g_key_file_new ();
+  g_autofree char *nfs_info_contents = NULL;
   g_autofree gchar *graphics_hardware_string = NULL;
   g_autofree gchar *graphics_card_string = NULL;
   g_autofree gchar *linux_kernel_string = NULL;
@@ -815,25 +815,43 @@ info_overview_panel_setup_overview (CcInfoOverviewPanel *self)
   os_type_text = get_os_type ();
   cc_list_row_set_secondary_label (self->os_type_row, os_type_text);
 
-  if (g_key_file_load_from_file (build_info, "/etc/vos/build-info", G_KEY_FILE_NONE, NULL))
-    {
-      os_name_text = g_key_file_get_string (build_info, "System", "Product", NULL);
-      release_type_text = g_key_file_get_string (build_info, "System", "Release", NULL);
-      system_record_text = g_key_file_get_string (build_info, "System", "Record", NULL);
-    }
-
-  if (os_name_text == NULL)
-    os_name_text = get_os_name ();
+  os_name_text = get_os_name ();
   cc_list_row_set_secondary_label (self->os_name_row, os_name_text);
 
-  if (release_type_text == NULL)
-    release_type_text = get_release_type ();
+  release_type_text = get_release_type ();
   cc_list_row_set_secondary_label (self->release_type_row, release_type_text);
+
+  if (g_file_get_contents ("/etc/nfs/info", &nfs_info_contents, NULL, NULL))
+    {
+      g_auto(GStrv) lines = g_strsplit (nfs_info_contents, "\n", -1);
+      for (int i = 0; lines[i] != NULL; i++)
+        {
+          if (g_str_has_prefix (lines[i], "SYSTEM_RECORD="))
+            {
+              gchar *val = g_strstrip (g_strdup (lines[i] + strlen ("SYSTEM_RECORD=")));
+              gsize len = strlen (val);
+              if (len >= 2 && ((val[0] == '"' && val[len - 1] == '"') ||
+                               (val[0] == '\'' && val[len - 1] == '\'')))
+                {
+                  val[len - 1] = '\0';
+                  memmove (val, val + 1, len - 1);
+                }
+              if (*val != '\0')
+                system_record_text = val;
+              else
+                g_free (val);
+              break;
+            }
+        }
+    }
 
   if (system_record_text == NULL)
     system_record_text = cc_os_release_get_value ("SYSTEM_RECORD");
-  cc_list_row_set_secondary_label (self->system_record_row,
-                                   system_record_text != NULL ? system_record_text : _("Unknown"));
+
+  if (system_record_text != NULL && *system_record_text != '\0')
+    cc_list_row_set_secondary_label (self->system_record_row, system_record_text);
+  else
+    gtk_widget_hide (GTK_WIDGET (self->system_record_row));
 
   get_primary_disc_info (self);
 
