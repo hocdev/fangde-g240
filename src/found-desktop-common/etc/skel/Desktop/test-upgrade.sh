@@ -54,7 +54,7 @@ BINS=(
   /usr/bin/found-control-center
   /usr/bin/nemo
   /usr/bin/calamares
-  /usr/lib/cdos-settings-daemon/cdos-settings-daemon
+  /usr/lib/found-settings-daemon/cdos-settings-daemon
 )
 for b in "${BINS[@]}"; do
   if [[ ! -e "$b" ]]; then
@@ -100,7 +100,7 @@ fi
 
 # 7. Key apps present
 echo "--- 7. Installed Applications ---"
-for app in nemo found-control-center calamares cdos-stacer cdos-picturebrowser mpv file-roller xfce4-screenshooter; do
+for app in nemo found-control-center calamares stacer cdos-picturebrowser mpv file-roller xfce4-screenshooter; do
   if command -v "$app" >/dev/null 2>&1; then
     ok "App available: $app"
   else
