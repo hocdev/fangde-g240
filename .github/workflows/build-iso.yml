@@ -236,6 +236,12 @@ jobs:
               fi
             done
 
+            # Đặt tên thiết bị mặc định là VOS
+            echo 'VOS' > /etc/hostname
+            if ! grep -qE '(^|[[:space:]])VOS($|[[:space:]])' /etc/hosts; then
+              printf '127.0.1.1\tVOS\n' >> /etc/hosts
+            fi
+
             # Dọn dẹp cấu hình tạm và bộ nhớ đệm trước khi đóng gói ISO
             apt-get clean
             rm -f /usr/sbin/policy-rc.d /etc/apt/sources.list.d/fangde-ui.list /etc/apt/preferences.d/fangde-priority
@@ -253,7 +259,7 @@ jobs:
           set default="0"
           set timeout=5
           menuentry "Try or Install Fangde Desktop V5.0 G240 (Kernel 6.1 LTS)" {
-              linux /live/vmlinuz boot=live components locales=en_US.UTF-8 quiet splash ---
+              linux /live/vmlinuz boot=live components hostname=VOS locales=en_US.UTF-8 quiet splash ---
               initrd /live/initrd.img
           }
           EOF

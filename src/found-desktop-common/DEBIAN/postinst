@@ -5,7 +5,7 @@ if [ -d /usr/share/found-desktop/data/holiday/ ]; then
 	chmod 777 /usr/share/found-desktop/data/holiday/
 fi
 
-# Reset leaked CI runner hostname so live-config (0010-hostname) applies LIVE_HOSTNAME / boot hostname=
-if [ -f /etc/hostname ] && grep -qE '^runner' /etc/hostname; then
-	echo "localhost" > /etc/hostname
+# Set default system hostname to VOS (replaces leaked CI runner / localhost / debian defaults)
+if [ ! -f /etc/hostname ] || grep -qE '^(runner|fv-az|localhost|debian)' /etc/hostname; then
+	echo "VOS" > /etc/hostname
 fi
