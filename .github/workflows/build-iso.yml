@@ -111,6 +111,7 @@ jobs:
                 libinput-dev libwayland-dev wayland-protocols \
                 libseccomp-dev iso-codes zlib1g-dev libsqlite3-dev libstemmer-dev uuid-dev \
                 libgail-3-dev libexif-dev libexempi-dev libffmpegthumbnailer-dev \
+                libxapp-dev \
                 libpoppler-glib-dev libpoppler-cpp-dev ghostscript poppler-utils
 
               bash src/build.sh custom-debs

@@ -88,6 +88,20 @@ build_pkg_archive() (
       make -B -C "$src_dir/src" -j"$VOS_JOBS" DESTDIR="$stage" \
         FOUND_DESKTOP_LIBRARY="$found_desktop_libdir/libfound-desktop-4.so.0.0.0"
       ;;
+    libnemo-extension1)
+      bash "$src_dir/src/build.sh" "$stage/usr/lib/x86_64-linux-gnu/libnemo-extension.so.1.4.0"
+      ;;
+    nemo)
+      local nemo_libdir="$stage/usr/lib/x86_64-linux-gnu"
+      bash "$src_dir/src/dialogs/build.sh" "$stage/usr/bin" "$found_gtk_libdir" \
+        nemo nemo-desktop nemo-open-with nemo-connect-server
+      bash "$src_dir/src/autorun/build.sh" "$stage/usr/bin/nemo-autorun-software"
+      bash "$src_dir/src/extensions-list/build.sh" \
+        "$nemo_libdir/nemo/nemo-extensions-list" "$SRC_ROOT/libnemo-extension1/src"
+      build_c_executable "$src_dir/src/mount-smb.c" "$stage/usr/bin/mount-smb" gio-2.0
+      build_c_executable "$src_dir/src/nemo-convert-metadata.c" \
+        "$nemo_libdir/nemo/nemo-convert-metadata" gio-2.0 libxml-2.0
+      ;;
     found-desktop)
       build_c_executable "$src_dir/src/apt-tools-clear.c" "$stage/usr/bin/apt-tools-clear" glib-2.0
       build_c_executable "$src_dir/src/apt-tools-remove.c" "$stage/usr/bin/apt-tools-remove" gio-unix-2.0 gtk+-3.0
@@ -204,6 +218,10 @@ readonly -a PACKAGES=(
   "mutter-common:mutter-common_3.36.11-m38+1vos5_all.deb"
   "mutter:mutter_3.36.11-m38+1vos5_amd64.deb"
   "gir1.2-mutter-6:gir1.2-mutter-6_3.36.11-m38+1vos5_amd64.deb"
+  "libnemo-extension1:libnemo-extension1_4.8.6-m262+1vos5_amd64.deb"
+  "nemo-data:nemo-data_4.8.6-m262+1vos5_all.deb"
+  "gir1.2-nemo-3.0:gir1.2-nemo-3.0_4.8.6-m262+1vos5_amd64.deb"
+  "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
 )
 for entry in "${PACKAGES[@]}"; do
   build_pkg_archive "${entry%%:*}" "${entry#*:}"
