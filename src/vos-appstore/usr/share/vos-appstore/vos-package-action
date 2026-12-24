@@ -100,8 +100,26 @@ def download(args, total_size):
                 job.wait()
 
 
+def ensure_apt_lists(package):
+    lists_dir = "/var/lib/apt/lists"
+    has_lists = os.path.isdir(lists_dir) and any(
+        name.endswith("_Packages") or name.endswith("_Packages.lz4") or name.endswith("_Packages.gz")
+        for name in os.listdir(lists_dir)
+    )
+    if has_lists:
+        check = subprocess.run(
+            ["/usr/bin/apt-cache", "show", "--", package],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if check.returncode == 0:
+            return
+    subprocess.run(["/usr/bin/apt-get", "update"], stdin=subprocess.DEVNULL, check=False)
+
+
 def main():
     os.environ["LC_ALL"] = "C"
+    os.environ["DEBIAN_FRONTEND"] = "noninteractive"
     if len(sys.argv) != 3:
         return 2
     action, package = sys.argv[1:]
@@ -110,6 +128,8 @@ def main():
         action = action.removeprefix("prepare-")
     if action not in ("install", "update", "remove") or not re.fullmatch(r"[a-z0-9][a-z0-9+.-]*", package):
         return 2
+    if action in ("install", "update"):
+        ensure_apt_lists(package)
     args = apt_arguments(action, package)
     if streaming:
         result = download(args, download_size(args))
