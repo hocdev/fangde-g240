@@ -165,7 +165,7 @@ main (int argc, char **argv)
 
         if (!gtk_init_check (&argc, &argv))
                 return 1;
-        g_autoptr(GApplication) app = g_application_new ("org.found.desktop.NetworkDialogs", G_APPLICATION_FLAGS_NONE);
+        g_autoptr(GApplication) app = g_application_new ("org.found.desktop.NetworkDialogs", G_APPLICATION_DEFAULT_FLAGS);
         g_autoptr(GError) error = NULL;
         if (!g_application_register (app, NULL, &error)) {
                 g_warning ("nm dialog registered failed: %s", error->message);
