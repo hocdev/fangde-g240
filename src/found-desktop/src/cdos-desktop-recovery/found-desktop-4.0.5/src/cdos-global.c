@@ -1849,7 +1849,11 @@ cdos_global_play_sound_file (CdosGlobal  *global,
   ca_proplist_create (&props);
   build_ca_proplist_for_event (props, CA_PROP_MEDIA_FILENAME, file_name, description, for_event);
 
-  ca_context_play_full (global->sound_context, id, props, NULL, NULL);
+  if (ca_context_play_full (global->sound_context, id, props, NULL, NULL) != CA_SUCCESS)
+    {
+      ca_context_open (global->sound_context);
+      ca_context_play_full (global->sound_context, id, props, NULL, NULL);
+    }
 
   ca_proplist_destroy (props);
 }

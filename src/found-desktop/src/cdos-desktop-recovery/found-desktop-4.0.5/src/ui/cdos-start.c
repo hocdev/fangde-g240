@@ -1115,6 +1115,14 @@ cdos_plugin_start_ui_group (void)
     clutter_actor_show (CLUTTER_ACTOR (stage));
 }
 
+static gboolean
+play_login_sound_cb (gpointer user_data)
+{
+    (void) user_data;
+    cdos_sound_manager_play ("login");
+    return G_SOURCE_REMOVE;
+}
+
 int
 cdos_plugin_start (CdosGlobal *main_plugin_global)
 {
@@ -1246,6 +1254,7 @@ cdos_plugin_start (CdosGlobal *main_plugin_global)
 
     cdos_login_manager_new ();
     cdos_session_new ();
+    g_timeout_add (800, play_login_sound_cb, NULL);
     display_current_time (__func__);
     return 0;
 }
