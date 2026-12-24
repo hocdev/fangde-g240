@@ -219,7 +219,6 @@ jobs:
 
             # 4. Cài bộ lõi giao diện Fangde V5.0 G240 (Found 4.0) & tiện ích Quốc tế
             DEBIAN_FRONTEND=noninteractive apt-get install -y \
-              vos-compat-libs \
               found-desktop-environment \
               cdos-plymouth-theme-nfslogo \
               calamares \

@@ -29,15 +29,6 @@ Version: 4.0.5
 Cflags: -I$work/include
 PC
 
-cat >"$work/pc/gnome-desktop-3.0.pc" <<PC
-Name: gnome-desktop-3.0
-Description: VOS GNOME Desktop ABI
-Version: 3.38.5
-Requires: gtk+-3.0
-Cflags: -I$packages/vos-compat-libs/src/gnome-desktop
-Libs: -L$compat_libdir -l:libgnome-desktop-3.so.19
-PC
-
 bash "$sources/build-print-libraries.sh" "$work/printing"
 export PKG_CONFIG_PATH="$work/pc:$work/printing/prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 meson setup "$work/build" "$sources/foundui" --prefix=/usr --libexecdir=libexec \

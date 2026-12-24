@@ -20,7 +20,7 @@ mkdir -p "$(dirname "$output")"
 gcc -std=gnu11 -O2 -fPIC -shared -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
     -Wno-deprecated-declarations -Wl,-soname,libst-1.0.so -Wl,-z,defs \
     -Wl,--allow-shlib-undefined -Wl,--version-script="$sources/st.exports" \
-    -Wl,-rpath,/usr/lib/x86_64-linux-gnu/mutter-6 \
+    -Wl,-rpath,'$ORIGIN:/usr/lib/x86_64-linux-gnu/mutter-6' \
     -I"$sources" -I"$sources/st" -I"$headers" -I"$headers/clutter" -I"$headers/cogl" \
     -I"$croco_sources" -DG_LOG_DOMAIN='"St"' -DST_COMPILATION -DHAVE_CONFIG_H \
     -DCLUTTER_ENABLE_EXPERIMENTAL_API -DCOGL_ENABLE_EXPERIMENTAL_API -DPREFIX='"/usr"' \

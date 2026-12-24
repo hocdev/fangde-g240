@@ -12,7 +12,6 @@ mkdir -p "$OUT_DIR"
 
 declare -rA PKG_MAKE_OUTPUT=(
   [libfound-gtk3]="usr/lib/x86_64-linux-gnu/libfound-gtk3.so.0.0.0"
-  [nemo-share]="usr/lib/x86_64-linux-gnu/nemo/extensions-3.0/libnemo-share.so"
 )
 
 build_pkg_archive() (
@@ -37,17 +36,6 @@ build_pkg_archive() (
   rm -rf -- "$stage/src" "$stage/taskbar"
 
   case "$name" in
-    vos-compat-libs)
-      local compat_libdir="$stage/usr/lib/x86_64-linux-gnu"
-      bash "$src_dir/src/icu67-data/build.sh" "$compat_libdir/libicudata.so.67.1"
-      bash "$src_dir/src/icu67/build.sh" "$compat_libdir"
-      bash "$src_dir/src/tracker/build.sh" "$compat_libdir"
-      bash "$src_dir/src/libbfd/build.sh" "$compat_libdir/libbfd-2.35.2-system.so"
-      bash "$src_dir/src/libcroco/build.sh" "$compat_libdir/libcroco-0.6.so.3.0.1"
-      bash "$src_dir/src/libwacom/build.sh" "$compat_libdir/libwacom.so.2.6.1"
-      bash "$src_dir/src/geocode/build.sh" "$compat_libdir/libgeocode-glib.so.0.0.0"
-      bash "$src_dir/src/gnome-desktop/build.sh" "$compat_libdir/libgnome-desktop-3.so.19.0.10"
-      ;;
     libmutter-6-0)
       bash "$src_dir/src/mutter/build.sh" "$stage/usr/lib/x86_64-linux-gnu/mutter-6"
       ;;
@@ -100,26 +88,6 @@ build_pkg_archive() (
       make -B -C "$src_dir/src" -j"$VOS_JOBS" DESTDIR="$stage" \
         FOUND_DESKTOP_LIBRARY="$found_desktop_libdir/libfound-desktop-4.so.0.0.0"
       ;;
-    libnemo-extension1)
-      bash "$src_dir/src/build.sh" "$stage/usr/lib/x86_64-linux-gnu/libnemo-extension.so.1.4.0"
-      ;;
-    libxapp1)
-      bash "$src_dir/src/build.sh" "$stage"
-      ;;
-    nemo)
-      local nemo_libdir="$stage/usr/lib/x86_64-linux-gnu"
-      bash "$src_dir/src/dialogs/build.sh" "$stage/usr/bin" "$desktop_compat_libdir" \
-        nemo nemo-desktop nemo-open-with nemo-connect-server
-      bash "$src_dir/src/autorun/build.sh" "$stage/usr/bin/nemo-autorun-software"
-      bash "$src_dir/src/extensions-list/build.sh" \
-        "$nemo_libdir/nemo/nemo-extensions-list" "$SRC_ROOT/libnemo-extension1/src"
-      build_c_executable "$src_dir/src/mount-smb.c" "$stage/usr/bin/mount-smb" gio-2.0
-      build_c_executable "$src_dir/src/nemo-convert-metadata.c" \
-        "$nemo_libdir/nemo/nemo-convert-metadata" gio-2.0 libxml-2.0
-      ;;
-    nemo-print)
-      bash "$src_dir/src/build.sh" "$stage/usr/bin"
-      ;;
     found-desktop)
       build_c_executable "$src_dir/src/apt-tools-clear.c" "$stage/usr/bin/apt-tools-clear" glib-2.0
       build_c_executable "$src_dir/src/apt-tools-remove.c" "$stage/usr/bin/apt-tools-remove" gio-unix-2.0 gtk+-3.0
@@ -135,9 +103,10 @@ build_pkg_archive() (
         --ldflag -Wl,--allow-shlib-undefined "-Wl,-rpath,$desktop_rpath" -lpam
 
       local desktop_libdir="$stage/usr/lib/x86_64-linux-gnu/found-desktop"
+      bash "$src_dir/src/libcroco/build.sh" "$desktop_libdir/libcroco-0.6.so.3"
       bash "$src_dir/src/gvc/build.sh" "$desktop_libdir/libgvc.so"
       bash "$src_dir/src/st/build.sh" "$desktop_libdir/libst-1.0.so" \
-        "$mutter_libdir" "$SRC_ROOT/vos-compat-libs/src/libcroco"
+        "$mutter_libdir" "$src_dir/src/libcroco"
       bash "$src_dir/src/cdos-desktop-recovery/build.sh" \
         "$desktop_libdir/libcdos-desktop.so" "$mutter_libdir" "$found_desktop_libdir"
 
@@ -152,7 +121,7 @@ build_pkg_archive() (
       ;;
     found-control-center)
       bash "$src_dir/src/build.sh" "$stage/usr/bin/found-control-center" \
-        "$desktop_compat_libdir" "$desktop_compat_libdir"
+        "$found_gtk_libdir" "$found_gtk_libdir"
       bash "$src_dir/src/search-provider/build.sh" \
         "$stage/usr/libexec/gnome-control-center-search-provider"
       build_c_executable "$src_dir/src/cc-remote-login-helper.c" \
@@ -181,7 +150,6 @@ build_pkg_archive() (
   for bin_dir in usr/bin usr/sbin usr/libexec; do
     [[ -d "$stage/$bin_dir" ]] && find "$stage/$bin_dir" -type f -exec chmod 0755 {} +
   done
-
   if [[ -d "$stage/etc/skel/Desktop" ]]; then
     find "$stage/etc/skel/Desktop" -type f -name '*.sh' -exec chmod 0755 {} +
   fi
@@ -210,15 +178,11 @@ build_pkg_archive() (
 # 1. Stage-1 base libraries required by downstream packages
 mutter_deb="libmutter-6-0_3.36.11-m38+1vos5_amd64.deb"
 found_desktop_lib_deb="libfound-desktop-4_4.0.10-m1+2vos5_amd64.deb"
-compat_deb="vos-compat-libs_1.0+vos5_amd64.deb"
 found_gtk_deb="libfound-gtk3_4.0.0-m3+1vos5_amd64.deb"
-xapp_deb="libxapp1_2.0.7-1+vos5_amd64.deb"
 
 build_pkg_archive "libmutter-6-0" "$mutter_deb"
 build_pkg_archive "libfound-desktop-4" "$found_desktop_lib_deb"
-build_pkg_archive "vos-compat-libs" "$compat_deb"
 build_pkg_archive "libfound-gtk3" "$found_gtk_deb"
-build_pkg_archive "libxapp1" "$xapp_deb"
 
 dep_stage=$(mktemp -d)
 trap 'rm -rf -- "$dep_stage"' EXIT
@@ -226,12 +190,10 @@ dpkg-deb -x "$OUT_DIR/$mutter_deb" "$dep_stage"
 mutter_libdir="$dep_stage/usr/lib/x86_64-linux-gnu"
 dpkg-deb -x "$OUT_DIR/$found_desktop_lib_deb" "$dep_stage/found-desktop-dep"
 found_desktop_libdir="$dep_stage/found-desktop-dep/usr/lib/x86_64-linux-gnu"
-for dependency_deb in "$found_gtk_deb" "$xapp_deb" "$compat_deb"; do
-  dpkg-deb -x "$OUT_DIR/$dependency_deb" "$dep_stage/desktop-deps"
-done
-desktop_compat_libdir="$dep_stage/desktop-deps/usr/lib/x86_64-linux-gnu"
+dpkg-deb -x "$OUT_DIR/$found_gtk_deb" "$dep_stage/found-gtk-dep"
+found_gtk_libdir="$dep_stage/found-gtk-dep/usr/lib/x86_64-linux-gnu"
 
-# 2. Remaining core packages & apps
+# 2. Remaining core packages
 readonly -a PACKAGES=(
   "found-desktop-common:found-desktop-common_4.0.5-m117+1nfs5_all.deb"
   "found-desktop:found-desktop_4.0.5-m117+1nfs5_amd64.deb"
@@ -242,14 +204,6 @@ readonly -a PACKAGES=(
   "mutter-common:mutter-common_3.36.11-m38+1vos5_all.deb"
   "mutter:mutter_3.36.11-m38+1vos5_amd64.deb"
   "gir1.2-mutter-6:gir1.2-mutter-6_3.36.11-m38+1vos5_amd64.deb"
-  "xapps-common:xapps-common_2.0.7-1+vos5_all.deb"
-  "gir1.2-xapp-1.0:gir1.2-xapp-1.0_2.0.7-1+vos5_amd64.deb"
-  "libnemo-extension1:libnemo-extension1_4.8.6-m262+1vos5_amd64.deb"
-  "nemo-data:nemo-data_4.8.6-m262+1vos5_all.deb"
-  "gir1.2-nemo-3.0:gir1.2-nemo-3.0_4.8.6-m262+1vos5_amd64.deb"
-  "nemo-print:nemo-print_1.0.5-m2+1vos5_amd64.deb"
-  "nemo-share:nemo-share_3.2.0+2-m11+1vos5_amd64.deb"
-  "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
 )
 for entry in "${PACKAGES[@]}"; do
   build_pkg_archive "${entry%%:*}" "${entry#*:}"

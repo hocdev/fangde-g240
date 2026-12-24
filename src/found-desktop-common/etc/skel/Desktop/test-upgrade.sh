@@ -46,12 +46,6 @@ else
   echo "$audit"
 fi
 
-if dpkg -s vos-compat-libs >/dev/null 2>&1; then
-  ok "vos-compat-libs installed"
-else
-  fail "vos-compat-libs NOT installed"
-fi
-
 # 4. ldd runtime check on all core binaries
 echo "--- 4. Core Binary Shared Libraries (ldd) ---"
 BINS=(
