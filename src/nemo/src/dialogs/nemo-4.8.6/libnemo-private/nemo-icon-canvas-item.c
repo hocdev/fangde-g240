@@ -635,6 +635,12 @@ compute_disk_size_rect (NemoIconCanvasItem *item,
     }
     details = item->details;
 
+    details->disk_size_bar_width = 10;
+    details->disk_size_bar_radius = 4;
+    details->disk_size_bar_length = 120;
+    details->disk_size_bar_padding = 2;
+    details->disk_size_bar_border = 1;
+
     context = gtk_widget_get_style_context (GTK_WIDGET (container));
     GdkRGBA *bg_color = NULL, *fg_color = NULL, *full_color = NULL, *border_color = NULL;
     gtk_style_context_get_style (context,
@@ -648,15 +654,30 @@ compute_disk_size_rect (NemoIconCanvasItem *item,
                                  "disk-size-bar-border", &details->disk_size_bar_border,
                                  "disk-size-bar-border-color", &border_color,
                                  NULL);
-    details->disk_size_bg_color = *bg_color;
-    details->disk_size_fg_color = *fg_color;
-    details->disk_size_full_color = *full_color;
-    details->disk_size_bar_border_color = *border_color;
-
-    gdk_rgba_free (bg_color);
-    gdk_rgba_free (fg_color);
-    gdk_rgba_free (full_color);
-    gdk_rgba_free (border_color);
+    if (bg_color != NULL) {
+        details->disk_size_bg_color = *bg_color;
+        gdk_rgba_free (bg_color);
+    } else {
+        gdk_rgba_parse (&details->disk_size_bg_color, "#dce4eb");
+    }
+    if (fg_color != NULL) {
+        details->disk_size_fg_color = *fg_color;
+        gdk_rgba_free (fg_color);
+    } else {
+        gdk_rgba_parse (&details->disk_size_fg_color, "#5c94c0");
+    }
+    if (full_color != NULL) {
+        details->disk_size_full_color = *full_color;
+        gdk_rgba_free (full_color);
+    } else {
+        gdk_rgba_parse (&details->disk_size_full_color, "#d66454");
+    }
+    if (border_color != NULL) {
+        details->disk_size_bar_border_color = *border_color;
+        gdk_rgba_free (border_color);
+    } else {
+        gdk_rgba_parse (&details->disk_size_bar_border_color, "#788b9b");
+    }
 
     if (!icon_rect)
         return;

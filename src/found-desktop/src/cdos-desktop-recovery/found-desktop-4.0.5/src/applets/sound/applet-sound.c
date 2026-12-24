@@ -536,7 +536,8 @@ applet_sound_volume_changed_cb (GObject *obj, GParamSpec *param_spec, paramsInCh
             g_free (text);
             g_free (volume_tip);
             g_free (volume_text);
-            cdos_sound_manager_play ("volume");
+            if (obj != NULL)
+                cdos_sound_manager_play ("volume");
         }
     }
     else if (!is_output)

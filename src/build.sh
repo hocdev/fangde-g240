@@ -226,6 +226,7 @@ readonly -a PACKAGES=(
   "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
   "nemo-share:nemo-share_3.2.0+2-m11+1vos5_amd64.deb"
   "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
+  "found-themes:found-themes_4.0.6-m4+1vos5_all.deb"
 )
 for entry in "${PACKAGES[@]}"; do
   build_pkg_archive "${entry%%:*}" "${entry#*:}"

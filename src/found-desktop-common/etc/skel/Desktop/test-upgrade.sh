@@ -64,7 +64,9 @@ CORE_PKGS=(
   nemo
   nemo-data
   libnemo-extension1
-  # Original custom-debs/ (17 installed)
+  nemo-share
+  vos-installer
+  # Original custom-debs/ (15 installed)
   found-desktop-environment
   found-control-center-data
   found-backgrounds
@@ -74,20 +76,17 @@ CORE_PKGS=(
   found-themes
   libfound-desktop-data
   libfound-gtk-data
-  nemo-share
   cdos-plymouth-theme-nfslogo
   cdos-stacer
   mintstick
   nfs-drawing
   nfs-fontmanager
-  nfs-installer-settings
-  # Debian 13 native replacements (5)
-  calamares
+  # Debian 13 native replacements
   eog
   file-roller
-  nemo-fileroller
   mpv
   xfce4-screenshooter
+  libglib2.0-bin
 )
 
 missing_pkgs=()
@@ -148,7 +147,7 @@ ELF_TARGETS=(
   /usr/bin/nemo-desktop
   /usr/lib/x86_64-linux-gnu/libnemo-extension.so.1.4.0
   /usr/lib/x86_64-linux-gnu/nemo/extensions-3.0/libnemo-share.so
-  /usr/bin/calamares
+  /usr/bin/vos-installer
   /usr/bin/stacer
   /usr/bin/eog
 )
@@ -253,7 +252,7 @@ check_cmd "found-control-center --version" found-control-center --version
 check_cmd "mpv --version" mpv --version
 check_cmd "file-roller --version" file-roller --version
 check_cmd "xfce4-screenshooter --version" xfce4-screenshooter --version
-for app in calamares stacer eog mintstick; do
+for app in vos-installer vos-launch-installer found-systray-manager gsettings stacer eog mintstick; do
   if command -v "$app" >/dev/null 2>&1; then
     ok "App binary present: $app ($(command -v "$app"))"
   else

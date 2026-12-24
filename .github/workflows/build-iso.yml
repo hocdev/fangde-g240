@@ -265,6 +265,10 @@ jobs:
             mkdir -p /etc/xdg/autostart
             printf '[Desktop Entry]\nType=Application\nName=Only Installer Auto-Launch\nExec=/usr/local/bin/only-installer-launch\nStartupNotify=false\nNoDisplay=true\n' > /etc/xdg/autostart/only-installer.desktop
 
+            # Tắt tiếng bíp loa PC speaker khi khởi động
+            mkdir -p /etc/modprobe.d
+            printf 'blacklist pcspkr\n' > /etc/modprobe.d/blacklist-pcspkr.conf
+
             # Đặt tên thiết bị mặc định là VOS
             echo 'VOS' > /etc/hostname
             if ! grep -qE '(^|[[:space:]])VOS($|[[:space:]])' /etc/hosts; then
