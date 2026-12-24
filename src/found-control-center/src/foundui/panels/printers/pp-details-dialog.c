@@ -31,7 +31,7 @@
 #include <gtk/gtk.h>
 
 #include <cups/cups.h>
-#include <ppd/ppd.h>
+#include <cups/ppd.h>
 
 #include "pp-details-dialog.h"
 #include "pp-ppd-selection-dialog.h"

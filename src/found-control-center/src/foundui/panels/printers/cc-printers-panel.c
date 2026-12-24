@@ -31,7 +31,7 @@
 #include <gdesktop-enums.h>
 
 #include <cups/cups.h>
-#include <ppd/ppd.h>
+#include <cups/ppd.h>
 
 #include <math.h>
 

@@ -67,10 +67,6 @@ jobs:
                 libgles2-mesa-dev \
                 libcairo2-dev \
                 libpango1.0-dev \
-                autoconf \
-                automake \
-                libtool \
-                autopoint \
                 gettext \
                 itstool \
                 libgnome-desktop-3-dev \
@@ -95,14 +91,7 @@ jobs:
                 libgrilo-0.3-dev \
                 libudisks2-dev \
                 libmate-desktop-dev \
-                libqpdf-dev \
-                libpoppler-cpp-dev \
-                liblcms2-dev \
-                libjpeg-dev \
-                libpng-dev \
-                libtiff-dev \
                 libfontconfig1-dev \
-                libexif-dev \
                 libdbus-glib-1-dev
 
               mkdir -p /tmp/deps

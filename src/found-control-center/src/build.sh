@@ -25,8 +25,7 @@ Version: 4.0.5
 Cflags: -I$sources/include
 PC
 
-bash "$sources/build-print-libraries.sh" "$work/printing"
-export PKG_CONFIG_PATH="$work/pc:$work/printing/prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export PKG_CONFIG_PATH="$work/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 meson setup "$work/build" "$sources/foundui" --prefix=/usr --libexecdir=libexec \
     --wrap-mode=nodownload --buildtype=release -Dcheese=false -Dprivileged_group=sudo
 ninja -C "$work/build" -j"$(nproc)" shell/found-control-center
