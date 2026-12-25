@@ -150,6 +150,9 @@ build_pkg_archive() (
       sh "$src_dir/src/build-qt.sh" "$app/vos-all-apps"
       chmod 0755 "$app/vos-all-apps" "$app/vos-package-action" "$app/vos-appstore.sh"
       ;;
+    found-icon-theme)
+      bash "$src_dir/src/build.sh" "$stage"
+      ;;
   esac
 
   if [[ -f "$stage/symlinks.list" ]]; then
@@ -233,6 +236,7 @@ readonly -a PACKAGES=(
   "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
   "vos-appstore:vos-appstore_1.0.1-m50+1vos22_amd64.deb"
   "found-themes:found-themes_4.0.6-m4+1vos5_all.deb"
+  "found-icon-theme:found-icon-theme_4.0.6-m10+1vos5_all.deb"
 )
 for entry in "${PACKAGES[@]}"; do
   build_pkg_archive "${entry%%:*}" "${entry#*:}"

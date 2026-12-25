@@ -1,0 +1,14 @@
+Package: found-icon-theme
+Priority: optional
+Section: found
+Installed-Size: 0
+Maintainer: OS Support Team <support@hocdev.com>
+Architecture: all
+Version: 4.0.6-m10+1vos5
+Depends: gnome-icon-theme
+Provides: found-icon-theme-dark
+Replaces: found-icon-theme-dark
+Conflicts: found-icon-theme-dark
+Description: VOS Found icon and cursor theme collection.
+ Reconstructed vector-based icon and X11 cursor themes (Found, FoundDark,
+ FoundSnow) tailored for VOS Desktop 5.0 (G240).

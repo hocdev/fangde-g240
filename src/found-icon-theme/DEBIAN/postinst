@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+rm -f /usr/share/icons/Found/icon-theme.cache
+rm -f /usr/share/icons/FoundDark/icon-theme.cache
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -q /usr/share/icons/Found || true
+    gtk-update-icon-cache -f -q /usr/share/icons/FoundDark || true
+fi
