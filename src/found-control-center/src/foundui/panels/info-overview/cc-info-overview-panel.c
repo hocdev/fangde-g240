@@ -793,7 +793,7 @@ info_overview_panel_setup_overview (CcInfoOverviewPanel *self)
   g_autofree char *os_name_text = NULL;
   g_autofree char *release_type_text = NULL;
   g_autofree char *system_record_text = NULL;
-  g_autofree char *nfs_info_contents = NULL;
+  g_autofree char *vos_info_contents = NULL;
   g_autofree gchar *graphics_hardware_string = NULL;
   g_autofree gchar *graphics_card_string = NULL;
   g_autofree gchar *linux_kernel_string = NULL;
@@ -815,14 +815,14 @@ info_overview_panel_setup_overview (CcInfoOverviewPanel *self)
   os_type_text = get_os_type ();
   cc_list_row_set_secondary_label (self->os_type_row, os_type_text);
 
-  g_autofree char *nfs_name = NULL;
-  g_autofree char *nfs_name_en = NULL;
-  g_autofree char *nfs_version = NULL;
-  g_autofree char *nfs_minor_version = NULL;
+  g_autofree char *vos_name = NULL;
+  g_autofree char *vos_name_en = NULL;
+  g_autofree char *vos_version = NULL;
+  g_autofree char *vos_minor_version = NULL;
 
-  if (g_file_get_contents ("/etc/nfs/info", &nfs_info_contents, NULL, NULL))
+  if (g_file_get_contents ("/etc/vos/info", &vos_info_contents, NULL, NULL))
     {
-      g_auto(GStrv) lines = g_strsplit (nfs_info_contents, "\n", -1);
+      g_auto(GStrv) lines = g_strsplit (vos_info_contents, "\n", -1);
       for (int i = 0; lines[i] != NULL; i++)
         {
           const char *eq = strchr (lines[i], '=');
@@ -842,14 +842,14 @@ info_overview_panel_setup_overview (CcInfoOverviewPanel *self)
               g_free (val);
               continue;
             }
-          if (g_str_equal (key, "NAME") && nfs_name == NULL)
-            nfs_name = val;
-          else if (g_str_equal (key, "NAME_EN") && nfs_name_en == NULL)
-            nfs_name_en = val;
-          else if (g_str_equal (key, "VERSION") && nfs_version == NULL)
-            nfs_version = val;
-          else if (g_str_equal (key, "MINOR_VERSION") && nfs_minor_version == NULL)
-            nfs_minor_version = val;
+          if (g_str_equal (key, "NAME") && vos_name == NULL)
+            vos_name = val;
+          else if (g_str_equal (key, "NAME_EN") && vos_name_en == NULL)
+            vos_name_en = val;
+          else if (g_str_equal (key, "VERSION") && vos_version == NULL)
+            vos_version = val;
+          else if (g_str_equal (key, "MINOR_VERSION") && vos_minor_version == NULL)
+            vos_minor_version = val;
           else if (g_str_equal (key, "SYSTEM_RECORD") && system_record_text == NULL)
             system_record_text = val;
           else
@@ -858,20 +858,20 @@ info_overview_panel_setup_overview (CcInfoOverviewPanel *self)
     }
 
   const char *lang = g_getenv ("LANG");
-  if (lang != NULL && g_str_has_prefix (lang, "zh") && nfs_name != NULL)
-    os_name_text = g_strdup (nfs_name);
-  else if (nfs_name_en != NULL)
-    os_name_text = g_strdup (nfs_name_en);
-  else if (nfs_name != NULL)
-    os_name_text = g_strdup (nfs_name);
+  if (lang != NULL && g_str_has_prefix (lang, "zh") && vos_name != NULL)
+    os_name_text = g_strdup (vos_name);
+  else if (vos_name_en != NULL)
+    os_name_text = g_strdup (vos_name_en);
+  else if (vos_name != NULL)
+    os_name_text = g_strdup (vos_name);
   else
     os_name_text = get_os_name ();
   cc_list_row_set_secondary_label (self->os_name_row, os_name_text);
 
-  if (nfs_version != NULL && nfs_minor_version != NULL)
-    release_type_text = g_strconcat (nfs_version, "-", nfs_minor_version, NULL);
-  else if (nfs_version != NULL)
-    release_type_text = g_strdup (nfs_version);
+  if (vos_version != NULL && vos_minor_version != NULL)
+    release_type_text = g_strconcat (vos_version, "-", vos_minor_version, NULL);
+  else if (vos_version != NULL)
+    release_type_text = g_strdup (vos_version);
   else
     release_type_text = get_release_type ();
   cc_list_row_set_secondary_label (self->release_type_row, release_type_text);

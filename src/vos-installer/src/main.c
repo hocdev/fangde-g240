@@ -1,5 +1,5 @@
 #include "installer.h"
-#define INSTALLER_ICON "/usr/share/pixmaps/install-nfs.png"
+#define INSTALLER_ICON "/usr/share/pixmaps/install-vos.png"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -351,7 +351,7 @@ static GtkWidget *build_sidebar(AppState *app) {
 
     GdkPixbuf *logo_pb = gdk_pixbuf_new_from_file_at_scale(INSTALLER_ICON, 48, 48, TRUE, NULL);
     GtkWidget *logo = logo_pb ? gtk_image_new_from_pixbuf(logo_pb)
-                              : gtk_image_new_from_icon_name("install-nfs", GTK_ICON_SIZE_DIALOG);
+                              : gtk_image_new_from_icon_name("install-vos", GTK_ICON_SIZE_DIALOG);
     g_clear_object(&logo_pb);
     gtk_image_set_pixel_size(GTK_IMAGE(logo), 64);
     gtk_box_pack_start(GTK_BOX(side), logo, FALSE, FALSE, 4);

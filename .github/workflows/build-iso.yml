@@ -326,13 +326,13 @@ jobs:
             # Cài bộ lõi giao diện VOS 5.0 G240 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               found-desktop-environment \
-              cdos-plymouth-theme-nfslogo \
+              vos-plymouth-theme \
               vos-installer \
               vos-appstore \
               xfce4-screenshooter \
-              nfs-drawing \
+              vos-drawing \
               file-roller \
-              nfs-fontmanager \
+              vos-fontmanager \
               mpv \
               eog \
               cdos-stacer \
