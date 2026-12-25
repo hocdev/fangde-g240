@@ -10,5 +10,5 @@ Provides: found-icon-theme-dark
 Replaces: found-icon-theme-dark
 Conflicts: found-icon-theme-dark
 Description: VOS Found icon and cursor theme collection.
- Reconstructed vector-based icon and X11 cursor themes (Found, FoundDark,
- FoundSnow) tailored for VOS Desktop 5.0 (G240).
+ Original Found, FoundDark, and FoundSnow icon and X11 cursor themes
+ packaged for VOS Desktop 5.0 (G240) with dark theme defaults.

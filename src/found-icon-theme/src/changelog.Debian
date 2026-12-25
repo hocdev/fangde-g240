@@ -1,10 +1,8 @@
 found-icon-theme (4.0.6-m10+1vos5) unstable; urgency=medium
 
-  * Reconstructed Found, FoundDark, and FoundSnow icon and cursor themes
-    from clean procedural SVG and Xcursor sources.
-  * Unified Found, FoundDark, and FoundSnow into a single lightweight
-    package without legacy third-party binary bloat.
-  * Refreshed VOS branding emblem, folder palette, taskbar status glyphs,
-    OSD indicators, and animated X11 pointers.
+  * Restored original Found, FoundDark, and FoundSnow icon and X11 cursor
+    themes from upstream found-icon-theme (4.0.6-m10+1nfs5).
+  * Set dark desktop defaults (FoundDark GTK/icon themes and Found dark
+    pointer cursor theme) via 20_found-icon-theme.gschema.override.
 
- -- OS Support Team <support@hocdev.com>  Fri, 25 Dec 2026 16:00:00 +0700
+ -- OS Support Team <support@hocdev.com>  Fri, 25 Dec 2026 18:30:00 +0700
