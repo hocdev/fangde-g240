@@ -1,0 +1,9 @@
+[org.cdos.desktop.interface]
+gtk-theme='FoundDark'
+icon-theme='FoundDark'
+cursor-theme='Found'
+
+[org.gnome.desktop.interface]
+gtk-theme='FoundDark'
+icon-theme='FoundDark'
+cursor-theme='Found'
