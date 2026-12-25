@@ -16,7 +16,7 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h
 
-      - name: 2. Tải mã nguồn và 74 gói .deb G240 Quốc tế từ Repository
+      - name: 2. Tải mã nguồn và các gói Debian của VOS
         uses: actions/checkout@v6
 
       - name: 3. Biên dịch & đóng gói các gói lõi từ mã nguồn (Debian 13 container)
@@ -71,7 +71,7 @@ jobs:
                 libsecret-1-dev \
                 libsystemd-dev \
                 systemd-dev \
-                libpam0g-dev \
+                libpam0g-dev libpam-runtime libpam-modules pamtester passwd util-linux \
                 binutils-dev \
                 libpulse-dev \
                 libgraphene-1.0-dev \
@@ -119,6 +119,23 @@ jobs:
 
               bash src/build.sh custom-debs
               chmod 644 custom-debs/*.deb
+
+              # Only in this disposable build container, never in the live filesystem.
+              dpkg-deb -x custom-debs/found-desktop-common_*.deb /tmp/vos-pam-check
+              useradd -M -s /bin/sh vos-pam-test
+              password=$(head -c 32 /dev/urandom | base64)
+              printf "vos-pam-test:%s\n" "$password" | chpasswd
+              for service in cdos-screensaver cdos-screensaver-mix cdos-screensaver-qr; do
+                install -m 0644 "/tmp/vos-pam-check/etc/pam.d/$service" "/etc/pam.d/$service"
+                printf "%s\n" "$password" | runuser -u vos-pam-test -- \
+                  pamtester "$service" vos-pam-test authenticate acct_mgmt
+              done
+              unset password
+              chage -E 2000-01-01 vos-pam-test
+              if runuser -u vos-pam-test -- pamtester cdos-screensaver-mix vos-pam-test acct_mgmt; then
+                echo "Expired account passed the screen lock account check" >&2
+                exit 1
+              fi
             '
           sudo chown "$(id -u):$(id -g)" custom-debs/*.deb
 
@@ -351,10 +368,13 @@ jobs:
               cinnamon-l10n- \
               gnome-control-center- \
               gnome-control-center-data-
+            apt-get check
 
             # Kiểm tra đảm bảo không thiếu thư viện .so runtime nào cho found-desktop và found-control-center
             for bin in /usr/bin/found-control-center /usr/bin/cdos-desktop /usr/lib/x86_64-linux-gnu/found-desktop/libcdos-desktop.so; do
-              if ldd \"\$bin\" | grep -q 'not found'; then
+              test -f \"\$bin\"
+              libs=\$(ldd \"\$bin\")
+              if grep -q 'not found' <<< \"\$libs\"; then
                 echo \"ERROR: Missing shared library in \$bin:\"
                 ldd \"\$bin\" | grep 'not found'
                 exit 1
@@ -402,6 +422,43 @@ jobs:
             rm -rf /tmp/local-repo /var/lib/apt/lists/*
           "
 
+          # Kiểm tra trong chroot khi /dev, /proc và /sys vẫn được gắn.
+          sudo chroot work/chroot /bin/bash -euo pipefail <<'CHECK_VOS'
+          for pkg in vos-drawing vos-fontmanager vos-plymouth-theme found-backgrounds; do
+            dpkg-query -W -f='${Status}\n' "$pkg" | grep -Fx 'install ok installed'
+          done
+          for cmd in vos-drawing vos-fontmanager vos-launch-installer cdos-session-cdos cdos-session cdos-desktop; do
+            command -v "$cmd"
+          done
+          test -x /usr/lib/cdos-session/cdos-session-binary
+          test -x /usr/libexec/found-backgrounds
+          test -s /usr/share/xsessions/cdos-xorg.desktop
+          for service in common-auth common-account lightdm lightdm-autologin; do
+            test -s "/etc/pam.d/$service" || test -s "/usr/lib/pam.d/$service"
+          done
+          for service in cdos-screensaver cdos-screensaver-mix cdos-screensaver-qr; do
+            grep -Fxq '@include common-auth' "/etc/pam.d/$service"
+            grep -Fxq '@include common-account' "/etc/pam.d/$service"
+          done
+          test -s /etc/vos/info
+          test -s /usr/share/keyrings/vos-store.gpg
+          test -s /usr/share/pixmaps/install-vos.png
+          test -s /usr/share/vos-fontmanager/main.py
+          test -s /usr/share/vos-fontmanager/icons/fmLogo.png
+          test -s /usr/share/backgrounds/found/default.svg
+          test -s /usr/share/backgrounds/found/Starry_01.svg
+          python3 -c 'from gi.repository import Gio, GLib'
+          test "$(plymouth-set-default-theme)" = voslogo
+          kernel=$(find /boot -name 'vmlinuz-*-amd64' -printf '%f\n' | sort -V | tail -n 1)
+          test -n "$kernel"
+          version=${kernel#vmlinuz-}
+          update-initramfs -u -k "$version"
+          contents=$(lsinitramfs "/boot/initrd.img-$version")
+          for asset in voslogo.plymouth voslogo.script voslogo/VOS.png; do
+            grep -F "plymouth/themes/voslogo/$asset" <<< "$contents"
+          done
+          CHECK_VOS
+
       - name: 7. Nén SquashFS và đóng gói tệp ISO
         run: |
           set -euo pipefail
@@ -411,7 +468,10 @@ jobs:
 
           sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
           (cd work/iso && sudo sh -c 'sha256sum live/filesystem.squashfs > sha256sum.txt')
-          KVER=$(basename "$(ls work/chroot/boot/vmlinuz-*-amd64 | head -n 1)" | sed 's/^vmlinuz-//')
+          KVER=$(find work/chroot/boot -name 'vmlinuz-*-amd64' -printf '%f\n' | sort -V | tail -n 1)
+          KVER=${KVER#vmlinuz-}
+          test -n "$KVER"
+          KVER_SHORT=${KVER%%[-+]*}
           sudo cp "work/chroot/boot/vmlinuz-${KVER}" work/iso/live/vmlinuz
           sudo cp "work/chroot/boot/initrd.img-${KVER}" work/iso/live/initrd.img
 
@@ -457,14 +517,14 @@ jobs:
           DEFAULT live
 
           LABEL live
-            MENU LABEL VOS Desktop 5.0 Live (kernel ${KVER})
-            SAY "Booting VOS Desktop 5.0 Live (kernel ${KVER})..."
+            MENU LABEL VOS Desktop 5.0 Live (kernel ${KVER_SHORT})
+            SAY "Booting VOS Desktop 5.0 Live (kernel ${KVER_SHORT})..."
             LINUX /live/vmlinuz
             APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash
 
           LABEL onlyinstall
-            MENU LABEL VOS Desktop 5.0 OnlyInstall (kernel ${KVER})
-            SAY "Booting VOS Desktop 5.0 OnlyInstall Mode (kernel ${KVER})..."
+            MENU LABEL VOS Desktop 5.0 OnlyInstall (kernel ${KVER_SHORT})
+            SAY "Booting VOS Desktop 5.0 OnlyInstall Mode (kernel ${KVER_SHORT})..."
             LINUX /live/vmlinuz
             APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash only-installer
 
@@ -508,12 +568,12 @@ jobs:
             export loopback
           fi
 
-          menuentry "VOS Desktop 5.0 Live (kernel ${KVER})" {
+          menuentry "VOS Desktop 5.0 Live (kernel ${KVER_SHORT})" {
             linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash
             initrd /live/initrd.img
           }
 
-          menuentry "VOS Desktop 5.0 OnlyInstall (kernel ${KVER})" {
+          menuentry "VOS Desktop 5.0 OnlyInstall (kernel ${KVER_SHORT})" {
             linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash "\${loopback}" only-installer
             initrd /live/initrd.img
           }

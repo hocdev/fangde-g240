@@ -1,0 +1,23 @@
+VOS Desktop 5.0 User Agreement (EULA)
+Last updated: December 2026
+
+1. Acceptance of Terms
+By installing, copying, or using VOS Desktop 5.0 ("VOS"), you agree to the terms of this User Agreement. If you do not agree to these terms, please discontinue use of the system.
+
+2. Open-Source Components and Licensing
+VOS Desktop 5.0 is built upon Debian GNU/Linux and includes numerous free and open-source software components licensed under the GNU General Public License (GPL), GNU Lesser General Public License (LGPL), MIT, BSD, Apache, and other open-source licenses. Nothing in this agreement restricts any rights granted to you under those respective open-source licenses. License texts for installed packages are available under /usr/share/doc/.
+
+3. Permitted Use
+You are permitted to install, run, and use VOS for personal, educational, or commercial purposes in compliance with applicable laws and the license terms of included software packages.
+
+4. User Responsibilities
+You are responsible for maintaining backups of your important data, securing your user accounts and passwords, and complying with applicable laws and third-party license terms when installing additional software.
+
+5. Disclaimer of Warranty
+VOS Desktop 5.0 is provided "AS IS" without warranty of any kind, either express or implied, including but not limited to implied warranties of merchantability, fitness for a particular purpose, or non-infringement.
+
+6. Limitation of Liability
+To the maximum extent permitted by applicable law, the OS Support Team and contributors shall not be liable for any direct, indirect, incidental, special, or consequential damages arising from the use or inability to use this software.
+
+7. Support and Contact
+For technical support, bug reports, or inquiries, please contact the OS Support Team at support@hocdev.com or visit http://www.hocdev.com.

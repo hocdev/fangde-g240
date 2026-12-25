@@ -273,6 +273,8 @@ static gpointer verify_password(gpointer data)
     g_mutex_lock(&verifier->conversation_lock);
     g_mutex_unlock(&verifier->conversation_lock);
     verifier->result = pam_authenticate(verifier->pam, 0);
+    if (verifier->result == PAM_SUCCESS)
+        verifier->result = pam_acct_mgmt(verifier->pam, 0);
     GSource *source = g_idle_source_new();
     g_source_set_callback(source, verification_finished, verifier, NULL);
     verifier->finished_source = g_source_attach(source, g_main_loop_get_context(verifier->loop));
@@ -304,16 +306,22 @@ static gboolean permits_passwordless_login(const char *user)
 
 static void begin_verification(Verifier *verifier)
 {
-    if (permits_passwordless_login(verifier->user)) {
-        emit_signal(verifier, "VerificationComplete", NULL);
-        return;
-    }
     if (verifier->pam != NULL)
         return;
     int status = start_pam(verifier);
     if (status != PAM_SUCCESS) {
         emit_signal(verifier, "VerificationFailed",
                     g_variant_new("(s)", pam_strerror(verifier->pam, status)));
+        return;
+    }
+    if (permits_passwordless_login(verifier->user)) {
+        status = pam_acct_mgmt(verifier->pam, 0);
+        if (status == PAM_SUCCESS)
+            emit_signal(verifier, "VerificationComplete", NULL);
+        else
+            emit_signal(verifier, "VerificationFailed",
+                        g_variant_new("(s)", pam_strerror(verifier->pam, status)));
+        end_pam(verifier, status);
         return;
     }
     g_mutex_lock(&verifier->conversation_lock);

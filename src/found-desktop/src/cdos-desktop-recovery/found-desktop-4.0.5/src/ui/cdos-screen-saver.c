@@ -2381,7 +2381,8 @@ cdos_screen_saver_init (CdosScreenSaver *self)
         error_time = MAX_RETRIES;
 
     /* if (g_file_test ("/etc/IDAuthStatus", G_FILE_TEST_EXISTS)) */
-    if (is_fingerprint_only ())
+    if (is_fingerprint_only () &&
+        g_file_test ("/etc/pam.d/cdos-screensaver-1", G_FILE_TEST_IS_REGULAR))
     {
         g_debug ("use fingerprint");
         self->service = g_strdup ("cdos-screensaver-1");

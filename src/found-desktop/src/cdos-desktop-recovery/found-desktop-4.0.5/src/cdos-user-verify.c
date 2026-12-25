@@ -422,7 +422,7 @@ idle_authenticate (CdosUserVerifier *self)
 
     if (retval == PAM_SUCCESS)
     {
-        retval2 = pam_acct_mgmt (self->pam_handle, 0);
+        retval = pam_acct_mgmt (self->pam_handle, 0);
 /*
 #ifdef PAM_AUTHTOKEN_REQD
         if (retval2 == PAM_AUTHTOKEN_REQD)

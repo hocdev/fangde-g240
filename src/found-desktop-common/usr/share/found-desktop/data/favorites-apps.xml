@@ -2,7 +2,7 @@
 <data>
     <group name="0" section="1">
     <label translatable="yes">Media &amp; browser</label>
-    <item>cdos-softcenter.desktop</item>
+    <item>vos-appstore.desktop</item>
     <item>cdos-picturebrowser.desktop</item>
     <item>rhythmbox.desktop</item>
     <item>smplayer.desktop</item>
@@ -10,7 +10,7 @@
   </group>
   <group name="1" section="2">
     <label translatable="yes">Work &amp; assistance</label>
-    <item>nfs-screenshot.desktop</item>
+    <item>xfce4-screenshooter.desktop</item>
     <item>gnome-calculator.desktop</item>
     <item>cdos-phone-manager.desktop</item>
     <item>org.gnome.Terminal.desktop</item>

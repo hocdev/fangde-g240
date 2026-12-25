@@ -1,0 +1,23 @@
+VOS Desktop 5.0 Privacy Policy
+Last updated: December 2026
+
+1. Overview
+VOS Desktop 5.0 ("VOS") is a desktop operating system developed and maintained by the OS Support Team (hocdev.com). We respect your privacy and design VOS to operate locally on your device without unnecessary data collection.
+
+2. Information We Do Not Collect
+By default, VOS does not collect, sell, or transmit your personal files, browsing history, keystrokes, application usage, or telemetry data to external servers.
+
+3. Local System Settings and Preferences
+System configurations such as display preferences, network profiles, user accounts, and desktop appearance are stored locally on your machine. You retain full control to inspect, modify, or delete these settings at any time.
+
+4. Network Services and Software Updates
+When you manually check for updates, install software packages through VOS Store or APT, or enable network services (such as time synchronization or location services), your system connects only to the configured repositories or service endpoints. Standard network metadata (such as IP address and requested package names) may be processed by those servers solely to fulfill your request.
+
+5. Third-Party Applications
+Applications installed from third-party repositories or external sources are governed by their respective privacy policies. Please review the policies of any third-party software you choose to install.
+
+6. Security
+VOS relies on standard Linux security mechanisms, file permissions, and regular security updates from upstream repositories to help protect data stored on your device.
+
+7. Contact
+If you have questions or concerns regarding this Privacy Policy, please contact the OS Support Team at support@hocdev.com or visit http://www.hocdev.com.

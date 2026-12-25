@@ -40,14 +40,12 @@ G_DEFINE_TYPE (CcInfoPrivacyPanel, cc_info_privacy_panel, CC_TYPE_PANEL)
 static void
 cc_info_privacy_panel_finalize (GObject *object)
 {
-  
   G_OBJECT_CLASS (cc_info_privacy_panel_parent_class)->finalize (object);
 }
 
 static void
 cc_info_privacy_panel_dispose (GObject *object)
 {
-
   G_OBJECT_CLASS (cc_info_privacy_panel_parent_class)->dispose (object);
 }
 
@@ -68,62 +66,94 @@ cc_info_privacy_panel_class_init (CcInfoPrivacyPanelClass *klass)
 static void
 set_center_line (CcInfoPrivacyPanel *self, gint line_number)
 {
-  GtkTextIter       start_iter;
-  GtkTextIter       end_iter;
-  GtkTextTag       *tag;
+  GtkTextIter  start_iter;
+  GtkTextIter  end_iter;
+  GtkTextTag  *tag;
+  gint         chars_in_line;
 
-  gtk_text_buffer_get_iter_at_line (self->textbuffer1, 
-                                    &start_iter, 
+  if (line_number < 1 || line_number > gtk_text_buffer_get_line_count (self->textbuffer1))
+    return;
+
+  gtk_text_buffer_get_iter_at_line (self->textbuffer1,
+                                    &start_iter,
                                     line_number - 1);
 
-  gtk_text_buffer_get_iter_at_line_offset (self->textbuffer1, 
+  chars_in_line = gtk_text_iter_get_chars_in_line (&start_iter);
+  if (chars_in_line <= 1)
+    return;
+
+  gtk_text_buffer_get_iter_at_line_offset (self->textbuffer1,
                                            &end_iter,
                                            line_number - 1,
-                                           gtk_text_iter_get_chars_in_line (&start_iter) - 1);
+                                           chars_in_line - 1);
 
   tag = gtk_text_buffer_create_tag (self->textbuffer1,
-                                    NULL, 
-                                    "justification", 
-                                    GTK_JUSTIFY_CENTER, 
+                                    NULL,
+                                    "justification",
+                                    GTK_JUSTIFY_CENTER,
                                     NULL);
-                                    
+
   gtk_text_buffer_apply_tag (self->textbuffer1, tag, &start_iter, &end_iter);
+}
+
+static gchar *
+load_localized_license_text (const gchar *prefix)
+{
+  const gchar * const *langs = g_get_language_names ();
+  const gchar *preferred = NULL;
+  const gchar *candidates[4];
+  gsize n_candidates = 0;
+
+  for (gsize i = 0; langs != NULL && langs[i] != NULL; i++)
+    {
+      if (g_str_has_prefix (langs[i], "vi"))
+        {
+          preferred = "vi_VN";
+          break;
+        }
+      if (g_str_has_prefix (langs[i], "en"))
+        {
+          preferred = "en_US";
+          break;
+        }
+      if (g_str_has_prefix (langs[i], "zh"))
+        {
+          preferred = "zh_CN";
+          break;
+        }
+    }
+
+  if (preferred != NULL)
+    candidates[n_candidates++] = preferred;
+  candidates[n_candidates++] = "en_US";
+  candidates[n_candidates++] = "vi_VN";
+  candidates[n_candidates++] = "zh_CN";
+
+  for (gsize i = 0; i < n_candidates; i++)
+    {
+      g_autofree gchar *path = g_strdup_printf ("/usr/share/licenses/%s_%s.txt", prefix, candidates[i]);
+      gchar *contents = NULL;
+
+      if (g_file_get_contents (path, &contents, NULL, NULL))
+        return contents;
+    }
+
+  return NULL;
 }
 
 static void
 cc_info_privacy_panel_init (CcInfoPrivacyPanel *self)
 {
+  g_autofree gchar *license = NULL;
+
   g_resources_register (cc_info_privacy_get_resource ());
   gtk_widget_init_template (GTK_WIDGET (self));
 
-  gchar       *license;
-  // GBytes      *bytes;
-  // GtkTextIter  iter;
-
-  // g_resources_register (g_resource_load ("/usr/share/licenses/licenses.gresource", NULL));
-  // bytes = g_resources_lookup_data ("/org/desktop/privacy-policy/privacy-policy_zh_CN.txt", G_RESOURCE_LOOKUP_FLAGS_NONE, NULL);
-  // if (bytes != NULL)
-  // {
-  //   license = g_bytes_get_data (bytes, NULL);
-  //   gtk_text_buffer_get_start_iter (self->textbuffer1, &iter);
-  //   gtk_text_buffer_insert_markup (self->textbuffer1, &iter, license, -1);
-  //   set_center_line (self, 2);
-  //   set_center_line (self, 3);
-  // }
-
-  if (0 == access ("/usr/share/licenses/privacy-policy_zh_CN.txt", F_OK))
-  {
-    FILE *stream = fopen ("/usr/share/licenses/privacy-policy_zh_CN.txt", "r");
-    fseek (stream, 0, SEEK_END);
-    long size = ftell (stream);
-    license = (gchar*) malloc (size + 1);
-    rewind (stream);
-    fread (license, sizeof (gchar), size, stream);
-    license[size] = '\0';
-
-    gtk_text_buffer_set_text (self->textbuffer1, license, -1);
-    set_center_line (self, 1);
-    set_center_line (self, 3);
-    g_free (license);
-  }
+  license = load_localized_license_text ("privacy-policy");
+  if (license != NULL)
+    {
+      gtk_text_buffer_set_text (self->textbuffer1, license, -1);
+      set_center_line (self, 1);
+      set_center_line (self, 2);
+    }
 }

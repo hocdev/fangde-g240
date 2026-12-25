@@ -24,15 +24,6 @@ resource_data = files(
   'cc-info-contact-panel.ui'
 )
 
-pixmap_dir = join_paths(control_center_pkgdatadir, 'pixmaps')
-
-install_data(
-  'found-contact.png',
-  'found-ltd.png',
-  'found-service.png',
-  install_dir: pixmap_dir
-)
-
 sources += gnome.compile_resources(
   'cc-' + cappletname + '-resources',
   cappletname + '.gresource.xml',

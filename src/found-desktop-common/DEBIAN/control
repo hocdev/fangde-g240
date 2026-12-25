@@ -6,7 +6,7 @@ Maintainer: VOS Support Team <support@hocdev.com>
 Architecture: all
 Source: found-desktop
 Version: 4.0.5-m117+1vos5
-Depends: dconf-gsettings-backend | gsettings-backend
+Depends: libpam-runtime, libpam-modules, dconf-gsettings-backend | gsettings-backend
 Description: Cdos-desktop desktop (Common data files)
  Cdos-desktop is a modern Linux desktop which provides advanced innovative features and a traditional user experience. It's easy to use, powerful and flexible.
  .
