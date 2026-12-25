@@ -147,6 +147,7 @@ build_pkg_archive() (
       ;;
     vos-appstore)
       local app="$stage/usr/share/vos-appstore"
+      ln -sfn cdos-appstore.png "$stage/usr/share/pixmaps/vos-appstore.png"
       sh "$src_dir/src/build-qt.sh" "$app/vos-all-apps"
       chmod 0755 "$app/vos-all-apps" "$app/vos-package-action" "$app/vos-appstore.sh"
       ;;

@@ -1,3 +1,4 @@
+#include <gio/gio.h>
 #include <QApplication>
 #include <QButtonGroup>
 #include <QComboBox>
@@ -344,7 +345,10 @@ public:
         brand->setObjectName("brand");
         auto *brandRow = new QHBoxLayout;
         auto *brandIcon = new QLabel;
-        brandIcon->setPixmap(QPixmap(":/image/left_up_logo-22px.png"));
+        brandIcon->setPixmap(windowIcon().pixmap(22, 22));
+        connect(this, &QWidget::windowIconChanged, brandIcon, [brandIcon](const QIcon &icon) {
+            brandIcon->setPixmap(icon.pixmap(22, 22));
+        });
         brandRow->addWidget(brandIcon);
         brandRow->addWidget(brand, 1);
         sidebarLayout->addLayout(brandRow);
@@ -2409,7 +2413,21 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     const bool preview = app.arguments().contains(QStringLiteral("--preview"));
     app.setDesktopFileName(preview ? QStringLiteral("vos-store-preview") : QStringLiteral("vos-appstore"));
-    app.setWindowIcon(QIcon(QStringLiteral("/usr/share/pixmaps/cdos-appstore.png")));
+    auto refreshIcon = +[](GSettings *settings, const gchar *, gpointer) {
+        if (settings) {
+            gchar *theme = g_settings_get_string(settings, "icon-theme");
+            QIcon::setThemeName(QString::fromUtf8(theme));
+            g_free(theme);
+        }
+        QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("vos-appstore"),
+            QIcon(QStringLiteral("/usr/share/pixmaps/cdos-appstore.png"))));
+    };
+    g_autoptr(GSettingsSchema) schema = g_settings_schema_source_lookup(
+        g_settings_schema_source_get_default(), "org.cdos.desktop.interface", TRUE);
+    g_autoptr(GSettings) settings = schema ? g_settings_new_full(schema, nullptr, nullptr) : nullptr;
+    if (settings)
+        g_signal_connect(settings, "changed::icon-theme", G_CALLBACK(refreshIcon), nullptr);
+    refreshIcon(settings, nullptr, nullptr);
     const QStringList checks{"--check-catalogue", "--check-hot-apps", "--check-drivers", "--check-my-apps"};
     int checkSection = -1;
     for (int i = 0; i < checks.size(); ++i)

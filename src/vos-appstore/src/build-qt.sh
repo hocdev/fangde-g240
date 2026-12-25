@@ -7,7 +7,7 @@ if [ "$#" -ne 1 ]; then
 fi
 
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-qt_flags=$(pkg-config --cflags --libs Qt5Widgets Qt5Network)
+qt_flags=$(pkg-config --cflags --libs Qt5Widgets Qt5Network gio-2.0)
 resource=$(mktemp)
 trap 'rm -f -- "$resource"' EXIT
 rcc -name original_ui "$source_dir/original-ui.qrc" -o "$resource"

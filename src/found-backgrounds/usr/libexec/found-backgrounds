@@ -7,7 +7,12 @@ WALLPAPERS = {"Found": ROOT / "default.svg", "FoundDark": ROOT / "Starry_01.svg"
 
 
 def sync(interface, key, background):
-    target = WALLPAPERS.get(interface.get_string(key))
+    theme = interface.get_string(key)
+    target = WALLPAPERS.get(theme)
+    if target is not None:
+        current = interface.get_string("icon-theme")
+        if current in WALLPAPERS and current != theme and interface.is_writable("icon-theme"):
+            interface.set_string("icon-theme", theme)
     if target is None or not target.is_file():
         return
 

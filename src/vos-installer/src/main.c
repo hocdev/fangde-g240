@@ -349,10 +349,7 @@ static GtkWidget *build_sidebar(AppState *app) {
     gtk_widget_set_size_request(side, 220, -1);
     gtk_style_context_add_class(gtk_widget_get_style_context(side), "vos-sidebar");
 
-    GdkPixbuf *logo_pb = gdk_pixbuf_new_from_file_at_scale(INSTALLER_ICON, 48, 48, TRUE, NULL);
-    GtkWidget *logo = logo_pb ? gtk_image_new_from_pixbuf(logo_pb)
-                              : gtk_image_new_from_icon_name("install-vos", GTK_ICON_SIZE_DIALOG);
-    g_clear_object(&logo_pb);
+    GtkWidget *logo = gtk_image_new_from_icon_name("install-vos", GTK_ICON_SIZE_DIALOG);
     gtk_image_set_pixel_size(GTK_IMAGE(logo), 64);
     gtk_box_pack_start(GTK_BOX(side), logo, FALSE, FALSE, 4);
 
@@ -586,7 +583,10 @@ int main(int argc, char **argv) {
 
     app.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(app.window), "VOS Desktop Installer");
-    gtk_window_set_icon_from_file(GTK_WINDOW(app.window), INSTALLER_ICON, NULL);
+    if (gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "install-vos"))
+        gtk_window_set_icon_name(GTK_WINDOW(app.window), "install-vos");
+    else
+        gtk_window_set_icon_from_file(GTK_WINDOW(app.window), INSTALLER_ICON, NULL);
     gtk_window_set_default_size(GTK_WINDOW(app.window), 700, 420);
     g_signal_connect(app.window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
     g_signal_connect(app.window, "delete-event", G_CALLBACK(on_window_delete), &app);
