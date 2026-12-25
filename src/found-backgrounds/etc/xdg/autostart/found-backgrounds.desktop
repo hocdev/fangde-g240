@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Found Backgrounds
+Exec=/usr/libexec/found-backgrounds
+NoDisplay=true
+Terminal=false

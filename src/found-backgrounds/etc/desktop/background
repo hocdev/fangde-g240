@@ -1,0 +1,10 @@
+[Desktop Background]
+name=found
+mode=default
+picture-options=stretched
+picture-uri=/usr/share/backgrounds/found/default.svg
+picture-opacity=100
+primary-color=#000000
+secondary-color=#000000
+color-shading-type=solid
+delay=600

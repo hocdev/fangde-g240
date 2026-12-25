@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Found Light</name>
+    <filename>/usr/share/backgrounds/found/default.svg</filename>
+    <options>stretched</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#000000</pcolor>
+    <scolor>#000000</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Found Dark</name>
+    <filename>/usr/share/backgrounds/found/Starry_01.svg</filename>
+    <options>stretched</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#000000</pcolor>
+    <scolor>#000000</scolor>
+  </wallpaper>
+</wallpapers>

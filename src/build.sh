@@ -219,9 +219,9 @@ found_gtk_libdir="$dep_stage/found-gtk-dep/usr/lib/x86_64-linux-gnu"
 
 # 2. Remaining core packages
 readonly -a PACKAGES=(
-  "found-desktop-common:found-desktop-common_4.0.5-m117+1nfs5_all.deb"
-  "found-desktop:found-desktop_4.0.5-m117+1nfs5_amd64.deb"
-  "found-control-center:found-control-center_3.38.5-m120+1nfs5_amd64.deb"
+  "found-desktop-common:found-desktop-common_4.0.5-m117+1vos5_all.deb"
+  "found-desktop:found-desktop_4.0.5-m117+1vos5_amd64.deb"
+  "found-control-center:found-control-center_3.38.5-m120+1vos5_amd64.deb"
   "found-session:found-session_3.22.7-m5+2vos5_amd64.deb"
   "found-tools:found-tools_4.0.0-m18+1vos6_amd64.deb"
   "found-settings-daemon:found-settings-daemon_4.0.4-m19+1vos5_amd64.deb"
@@ -236,6 +236,7 @@ readonly -a PACKAGES=(
   "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
   "vos-appstore:vos-appstore_1.0.1-m50+1vos22_amd64.deb"
   "found-themes:found-themes_4.0.6-m4+1vos5_all.deb"
+  "found-backgrounds:found-backgrounds_4.0.2-m3+1vos5_all.deb"
   "found-icon-theme:found-icon-theme_4.0.6-m10+1vos5_all.deb"
 )
 for entry in "${PACKAGES[@]}"; do

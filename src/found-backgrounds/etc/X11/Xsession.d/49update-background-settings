@@ -1,0 +1,19 @@
+#!/bin/sh
+# Recover missing bundled images without changing personal wallpapers.
+(
+    root=/usr/share/backgrounds/found
+    for suffix in '' .screensaver .slideshow; do
+        schema=org.cdos.desktop.background$suffix
+        value=$(gsettings get "$schema" picture-uri 2>/dev/null) || continue
+        uri=$(printf '%s' "$value" | tr -d "'")
+        path=${uri#file://}
+        [ "${path%/*}" = "$root" ] || continue
+        [ ! -e "$path" ] || continue
+        case "${path##*/}" in
+            default.jpg|default.png|Starry_01.jpg|Starry_01.png)
+                gsettings set "$schema" picture-uri "${uri%.*}.svg" || : ;;
+            *.svg|*.jpg|*.png)
+                gsettings reset "$schema" picture-uri || : ;;
+        esac
+    done
+)

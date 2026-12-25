@@ -1,0 +1,3 @@
+/etc/desktop/background
+/etc/X11/Xsession.d/49update-background-settings
+/etc/xdg/autostart/found-backgrounds.desktop
