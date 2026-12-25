@@ -1,4 +1,4 @@
-name: Build Fangde V5.0 G240 ISO (Kernel 6.1 LTS)
+name: Build VOS Desktop 5.0 G240 ISO
 
 on:
   workflow_dispatch:
@@ -267,6 +267,15 @@ jobs:
             mkdir -p /etc/xdg/autostart
             printf '[Desktop Entry]\nType=Application\nName=Only Installer Auto-Launch\nExec=/usr/local/bin/only-installer-launch\nStartupNotify=false\nNoDisplay=true\n' > /etc/xdg/autostart/only-installer.desktop
 
+            # Cấu hình tự động đăng nhập không cần mật khẩu ở chế độ Live
+            mkdir -p /etc/live/config.conf.d /etc/lightdm/lightdm.conf.d /etc/systemd/system/lightdm.service.d /etc/X11/Xsession.d
+            printf 'LIVE_USERNAME=\"user\"\nLIVE_USER_FULLNAME=\"VOS Live\"\n' > /etc/live/config.conf.d/10-vos-live.conf
+            printf '[Seat:*]\nuser-session=cdos-xorg\n' > /etc/lightdm/lightdm.conf.d/40-vos-session.conf
+            printf '[Seat:*]\nautologin-user=user\nautologin-user-timeout=0\nautologin-session=cdos-xorg\npam-autologin-service=lightdm-autologin\n' > /etc/lightdm/lightdm.conf.d/50-vos-live-autologin.conf
+            printf '[Unit]\nAfter=live-config.service\nWants=live-config.service\n' > /etc/systemd/system/lightdm.service.d/10-vos-live-after-live-config.conf
+            printf '#!/bin/sh\nif [ \"\$(id -un)\" = \"user\" ] && grep -qw \"boot=live\" /proc/cmdline 2>/dev/null; then\n  gsettings set org.cdos.desktop.screensaver lock-enabled false 2>/dev/null || true\n  gsettings set org.cdos.settings-daemon.plugins.power lock-on-screensaver false 2>/dev/null || true\n  gsettings set org.cdos.desktop.session idle-delay 0 2>/dev/null || true\nfi\n' > /etc/X11/Xsession.d/90-vos-live-nolock
+            systemctl enable live-config.service 2>/dev/null || true
+
             # Tắt tiếng bíp loa PC speaker khi khởi động
             mkdir -p /etc/modprobe.d
             printf 'blacklist pcspkr\n' > /etc/modprobe.d/blacklist-pcspkr.conf
@@ -276,6 +285,15 @@ jobs:
             if ! grep -qE '(^|[[:space:]])VOS($|[[:space:]])' /etc/hosts; then
               printf '127.0.1.1\tVOS\n' >> /etc/hosts
             fi
+
+            # Cá nhân hóa thông tin hệ điều hành từ Debian sang VOS
+            printf 'PRETTY_NAME=\"VOS Desktop 5.0\"\nNAME=\"VOS\"\nVERSION_ID=\"5.0\"\nVERSION=\"5.0 (G240)\"\nVERSION_CODENAME=g240\nID=vos\nID_LIKE=debian\nHOME_URL=\"https://linux.hocdev.com/\"\nSUPPORT_URL=\"https://linux.hocdev.com/\"\nBUG_REPORT_URL=\"https://linux.hocdev.com/\"\n' > /usr/lib/os-release
+            ln -sf ../usr/lib/os-release /etc/os-release
+            printf 'DISTRIB_ID=VOS\nDISTRIB_RELEASE=5.0\nDISTRIB_CODENAME=g240\nDISTRIB_DESCRIPTION=\"VOS Desktop 5.0\"\n' > /etc/lsb-release
+            printf '%s\n\n' 'VOS Desktop 5.0 \n \l' > /etc/issue
+            printf 'VOS Desktop 5.0\n' > /etc/issue.net
+            mkdir -p /etc/default/grub.d
+            printf 'GRUB_DISTRIBUTOR=\"VOS\"\nGRUB_CMDLINE_LINUX_DEFAULT=\"quiet splash\"\n' > /etc/default/grub.d/10-vos-branding.cfg
 
             # Dọn dẹp cấu hình tạm và bộ nhớ đệm trước khi đóng gói ISO
             apt-get clean
@@ -288,7 +306,7 @@ jobs:
           set -euo pipefail
           sudo rm -rf work/iso work/grub-embed.cfg
           sudo mkdir -p work/iso/{live,isolinux,boot/grub,EFI/boot,.disk}
-          echo "Fangde Desktop 5.0 G240" | sudo tee work/iso/.disk/info > /dev/null
+          echo "VOS Desktop 5.0 G240" | sudo tee work/iso/.disk/info > /dev/null
 
           sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
           (cd work/iso && sudo sh -c 'sha256sum live/filesystem.squashfs > sha256sum.txt')
@@ -338,14 +356,14 @@ jobs:
           DEFAULT live
 
           LABEL live
-            MENU LABEL Fangde Desktop 5.0 Live (kernel ${KVER})
-            SAY "Booting Fangde Desktop V5.0 Live (kernel ${KVER})..."
+            MENU LABEL VOS Desktop 5.0 Live (kernel ${KVER})
+            SAY "Booting VOS Desktop 5.0 Live (kernel ${KVER})..."
             LINUX /live/vmlinuz
             APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS locales=en_US.UTF-8 quiet splash
 
           LABEL onlyinstall
-            MENU LABEL Fangde Desktop 5.0 OnlyInstall (kernel ${KVER})
-            SAY "Booting Fangde Desktop V5.0 OnlyInstall Mode (kernel ${KVER})..."
+            MENU LABEL VOS Desktop 5.0 OnlyInstall (kernel ${KVER})
+            SAY "Booting VOS Desktop 5.0 OnlyInstall Mode (kernel ${KVER})..."
             LINUX /live/vmlinuz
             APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS locales=en_US.UTF-8 quiet splash only-installer
 
@@ -390,12 +408,12 @@ jobs:
             export loopback
           fi
 
-          menuentry "Fangde Desktop 5.0 Live (kernel ${KVER})" {
+          menuentry "VOS Desktop 5.0 Live (kernel ${KVER})" {
             linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS locales=en_US.UTF-8 quiet splash
             initrd /live/initrd.img
           }
 
-          menuentry "Fangde Desktop 5.0 OnlyInstall (kernel ${KVER})" {
+          menuentry "VOS Desktop 5.0 OnlyInstall (kernel ${KVER})" {
             linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS locales=en_US.UTF-8 quiet splash only-installer
             initrd /live/initrd.img
           }
@@ -428,7 +446,7 @@ jobs:
           sudo xorriso -as mkisofs \
             -iso-level 3 \
             -full-iso9660-filenames \
-            -volid "FANGDE_5_0_G240" \
+            -volid "VOS_5_0_G240" \
             -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin \
             -eltorito-boot isolinux/isolinux.bin \
             -no-emul-boot \
@@ -439,13 +457,13 @@ jobs:
             -e boot/grub/efi.img \
             -no-emul-boot \
             -isohybrid-gpt-basdat \
-            -output Fangde-V5.0-G240-6.1-amd64.iso \
+            -output VOS-Desktop-5.0-G240-amd64.iso \
             work/iso
-          sudo chown "$(id -u):$(id -g)" Fangde-V5.0-G240-6.1-amd64.iso
+          sudo chown "$(id -u):$(id -g)" VOS-Desktop-5.0-G240-amd64.iso
 
       - name: 8. Xuất bản tệp ISO lên GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v5.0-g240-intl-${{ github.run_number }}
-          name: "Fangde V5.0 G240 (Kernel 6.1 LTS) Build #${{ github.run_number }}"
-          files: Fangde-V5.0-G240-6.1-amd64.iso
+          tag_name: vos-5.0-g240-${{ github.run_number }}
+          name: "VOS Desktop 5.0 G240 Build #${{ github.run_number }}"
+          files: VOS-Desktop-5.0-G240-amd64.iso

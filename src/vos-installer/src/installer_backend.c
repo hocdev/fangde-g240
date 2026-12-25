@@ -387,7 +387,11 @@ gboolean vos_installer_run(const InstallConfig *cfg,
 
     run_cmd("chroot " TARGET_MOUNT " sh -c 'DEBIAN_FRONTEND=noninteractive apt-get purge -y live-boot live-config live-config-systemd 2>/dev/null || true; "
             "rm -f /etc/live/config.conf.d/10-vos-live.conf /etc/X11/xorg.conf.d/20-vos-live-display.conf "
-            "/etc/skel/Desktop/vos-install.desktop /home/*/Desktop/vos-install.desktop'",
+            "/etc/lightdm/lightdm.conf.d/50-vos-live-autologin.conf "
+            "/etc/systemd/system/lightdm.service.d/10-vos-live-after-live-config.conf "
+            "/etc/X11/Xsession.d/90-vos-live-nolock "
+            "/etc/skel/Desktop/vos-install.desktop /home/*/Desktop/vos-install.desktop; "
+            "rmdir /etc/systemd/system/lightdm.service.d 2>/dev/null || true'",
             cb, cb_data, 0.87, "Removing live session configuration...");
     if (!g_str_equal(cfg->username, "user"))
         run_cmd("chroot " TARGET_MOUNT " userdel -r user 2>/dev/null || true",
