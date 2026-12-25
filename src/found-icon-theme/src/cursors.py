@@ -279,8 +279,9 @@ def build_canonical_cursors(c: CursorPalette) -> dict[str, tuple[tuple[int, int]
             _arrow_shape(c)
             + _badge(
                 23, 23, "#0284c7",
-                '<text x="23" y="26.5" text-anchor="middle" font-family="sans-serif" '
-                'font-weight="700" font-size="9.5" fill="#ffffff">?</text>',
+                '<path d="M21 20.6A2.2 2.2 0 1 1 24.4 22.4C23.5 23 23 23.4 23 24.4" '
+                'fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/>'
+                '<circle cx="23" cy="26.5" r="0.95" fill="#ffffff"/>',
             )
         )],
     )

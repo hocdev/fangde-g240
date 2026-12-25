@@ -433,12 +433,20 @@ def build_devices_icons(p: ThemePalette) -> dict[str, tuple[str, list[int], bool
     def _keycap_osd(label: str, active: bool) -> str:
         op = "1.0" if active else "0.48"
         slash = "" if active else f'<path d="M11 11L37 37" {_stroke(pa, 3.0)}/>'
+        glyphs = {
+            "A": f'<path d="M18.5 31L24 17L29.5 31M20.5 26.8H27.5" {_stroke(pa, 2.5)} opacity="{op}"/>',
+            "1": f'<path d="M21 20.5L24.5 17.5V31M20.5 31H28.5" {_stroke(pa, 2.5)} opacity="{op}"/>',
+            "Fn": (
+                f'<path d="M15.5 30.5V18H22M15.5 24H20.5" {_stroke(pa, 2.3)} opacity="{op}"/>'
+                f'<path d="M25.5 30.5V22.5M25.5 24.8A2.8 2.8 0 0 1 31.5 25.5V30.5" '
+                f'{_stroke(pa, 2.3)} opacity="{op}"/>'
+            ),
+        }
         return svg_wrap(
             f'<rect x="9" y="9" width="30" height="30" rx="6" fill="{pa}" '
             f'fill-opacity="{"0.16" if active else "0.06"}" stroke="{pa}" '
             f'stroke-opacity="{op}" stroke-width="2.4"/>'
-            f'<text x="24" y="29.5" text-anchor="middle" font-family="sans-serif" '
-            f'font-weight="700" font-size="16" fill="{pa}" fill-opacity="{op}">{label}</text>'
+            + glyphs[label]
             + slash,
             48, "0 0 48 48",
         )
@@ -492,10 +500,7 @@ def build_devices_icons(p: ThemePalette) -> dict[str, tuple[str, list[int], bool
         if level == "off":
             badge = f'<path d="M12 12L36 36" {_stroke(pa, 2.8)}/>'
         elif level == "auto":
-            badge = (
-                f'<text x="24" y="34" text-anchor="middle" font-family="sans-serif" '
-                f'font-weight="700" font-size="11" fill="{pa}">A</text>'
-            )
+            badge = f'<path d="M21.2 34.5L24 27.5L26.8 34.5M22.2 32.3H25.8" {_stroke(pa, 1.9)}/>'
         return svg_wrap(
             rays
             + f'<rect x="10" y="24" width="28" height="14" rx="2.5" {_stroke(pa, 2.4)}/>'

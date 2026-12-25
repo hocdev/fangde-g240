@@ -13,14 +13,47 @@ def _stroke(color: str, width: float = 1.8) -> str:
     )
 
 
+# Pure-vector 6x8 uppercase pixel-stroke glyphs (font-free for slim containers)
+_LETTER_PATHS: dict[str, str] = {
+    "A": "M0 8L2.8 0L5.6 8M1 5.6H4.6",
+    "B": "M0.5 0H3.5A1.8 1.8 0 0 1 3.5 3.8H0.5ZM0.5 3.8H3.8A2 2 0 0 1 3.8 8H0.5Z",
+    "D": "M0.5 0H2.8C4.8 0 5.5 1.6 5.5 4S4.8 8 2.8 8H0.5Z",
+    "E": "M5 0H0.6V8H5M0.6 4H4.2",
+    "F": "M5 0H0.6V8M0.6 4H4.2",
+    "G": "M5.2 1.6A2.6 3.5 0 1 0 5.2 6.4V4.4H3",
+    "I": "M1 0H4.6M2.8 0V8M1 8H4.6",
+    "M": "M0.4 8V0L2.8 4.4L5.2 0V8",
+    "O": "M2.8 0A2.5 4 0 1 0 2.8 8A2.5 4 0 1 0 2.8 0Z",
+    "P": "M0.6 8V0H3.4A2.1 2.1 0 0 1 3.4 4.2H0.6",
+    "S": "M4.8 1.4C4.4 0.3 3.4 0 2.5 0C1.2 0 0.6 0.8 0.6 1.8C0.6 3.2 2 3.5 3.1 4C4.3 4.5 5 5 5 6.2C5 7.3 4.1 8 2.7 8C1.6 8 0.8 7.5 0.5 6.5",
+    "U": "M0.6 0V5.2A2.2 2.6 0 0 0 5 5.2V0",
+    "V": "M0.4 0L2.8 8L5.2 0",
+    "Z": "M0.5 0H5.1L0.5 8H5.1",
+}
+
+
+def _badge_vector_text(text: str, cx: float, cy: float) -> str:
+    step = 7.4
+    start_x = cx - ((len(text) - 1) * step + 5.6) / 2.0
+    y0 = cy - 4.0
+    parts = []
+    for i, ch in enumerate(text):
+        d = _LETTER_PATHS[ch]
+        parts.append(
+            f'<path d="{d}" transform="translate({start_x + i * step:.1f} {y0:.1f})" '
+            f'fill="none" stroke="#ffffff" stroke-width="1.45" '
+            f'stroke-linecap="round" stroke-linejoin="round"/>'
+        )
+    return "".join(parts)
+
+
 def _doc_svg(p: ThemePalette, badge_bg: str, badge_text: str, extra: str = "") -> str:
     defs = grad_v("pg", p.paper_top, p.paper_bot)
     badge = ""
     if badge_text:
         badge = (
             f'<rect x="11" y="34" width="32" height="14" rx="3" fill="{badge_bg}"/>'
-            f'<text x="27" y="44" text-anchor="middle" font-family="sans-serif" '
-            f'font-weight="700" font-size="9.5" fill="#ffffff">{badge_text}</text>'
+            + _badge_vector_text(badge_text, 27.0, 41.0)
         )
     body = (
         f'<path d="M14 8H39L50 19V54A3 3 0 0 1 47 57H14A3 3 0 0 1 11 54V11'

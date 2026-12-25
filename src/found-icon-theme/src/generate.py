@@ -107,12 +107,14 @@ def _make_symlink(link_path: Path, target: str) -> None:
 
 def _render_svg_to_png(rsvg_bin: str, svg_path: Path, png_path: Path, size: int) -> None:
     png_path.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
+    res = subprocess.run(
         [rsvg_bin, "-w", str(size), "-h", str(size), str(svg_path), "-o", str(png_path)],
-        check=True,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
+        text=True,
     )
+    if res.returncode != 0:
+        raise RuntimeError(f"rsvg-convert failed for {svg_path}: {res.stderr.strip()}")
 
 
 def _collect_theme_icons(palette: ThemePalette) -> dict[str, dict[str, tuple[str, list[int], bool]]]:
@@ -313,7 +315,8 @@ def generate_all(stage_dir: Path, svg_only: bool = False, workers: int = 4) -> N
 
                     if cat == "places" and icon_name == "start-here":
                         for sz in START_HERE_SVG_SIZES:
-                            _write_text(theme_dir / "places" / str(sz) / "start-here.svg", svg_text)
+                            sized_svg = svg_text.replace('width="64" height="64"', f'width="{sz}" height="{sz}"', 1)
+                            _write_text(theme_dir / "places" / str(sz) / "start-here.svg", sized_svg)
                             used_dirs.add(f"places/{sz}")
 
                     for sz in png_sizes:

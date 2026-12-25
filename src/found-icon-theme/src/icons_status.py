@@ -287,7 +287,7 @@ def build_status_icons(p: ThemePalette) -> dict[str, tuple[str, list[int], bool]
     )
     icons["found-workspaces-hover"] = (
         svg_wrap(
-            f'<rect x="3.5" y="4.5" width="7.2" height="6.2" rx="1.2" fill="{p.accent_bright}" fill-opacity="0.35" {_stroke(pa, 1.6)}/>'
+            f'<rect x="3.5" y="4.5" width="7.2" height="6.2" rx="1.2" fill="{p.accent_bright}" fill-opacity="0.35" stroke="{pa}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
             f'<rect x="13.3" y="4.5" width="7.2" height="6.2" rx="1.2" {_stroke(pa, 1.6)}/>'
             f'<rect x="3.5" y="13.3" width="7.2" height="6.2" rx="1.2" {_stroke(pa, 1.6)}/>'
             f'<rect x="13.3" y="13.3" width="7.2" height="6.2" rx="1.2" {_stroke(pa, 1.6)}/>',
