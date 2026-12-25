@@ -1,6 +1,6 @@
-# Fangde Desktop V5.0 G240 — International Edition (Kernel 6.1 LTS)
+# VOS Desktop 5.0 G240 — International Edition
 
-Build tự động tệp ISO **Fangde Desktop V5.0 (G240 - Found 4.0)** bản Quốc tế trên nền **Debian 11 (Bullseye)** kèm **Linux Kernel 6.1 LTS** (`bullseye-backports`) qua GitHub Actions.
+Build tự động tệp ISO **VOS Desktop 5.0 (G240 - Found 4.0)** bản Quốc tế trên nền **Debian 13 (Trixie)** qua GitHub Actions.
 
 ## Thành phần
 - `custom-debs/`: **74 gói `.deb` sạch** (81,0 MiB) trích xuất từ `NFSDesktop-5.0-G240-251209-amd64.ISO`, đã loại bỏ hoàn toàn các gói đặc thù nội địa Trung Quốc, hệ thống kích hoạt bản quyền và giữ nguyên đầy đủ cây phụ thuộc.

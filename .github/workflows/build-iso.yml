@@ -151,7 +151,7 @@ jobs:
             exit 1
           }
 
-      - name: 6. Chroot và cài đặt Kernel 6.1 LTS + lõi Fangde Desktop V5.0 G240 Quốc tế
+      - name: 6. Chroot và cài đặt lõi VOS Desktop 5.0 G240
         run: |
           set -euo pipefail
           cleanup_mounts() {
@@ -181,9 +181,9 @@ jobs:
             # Bỏ kiểm tra Valid-Until cho kho archive.debian.org (bullseye-backports / security)
             printf 'Acquire::Check-Valid-Until \"false\";\n' > /etc/apt/apt.conf.d/99no-check-valid-until
 
-            printf 'Package: *\nPin: origin \"\"\nPin-Priority: 1001\n' > /etc/apt/preferences.d/fangde-priority
+            printf 'Package: *\nPin: origin \"\"\nPin-Priority: 1001\n' > /etc/apt/preferences.d/vos-priority
 
-            echo 'deb [trusted=yes] file:///tmp/local-repo ./' > /etc/apt/sources.list.d/fangde-ui.list
+            echo 'deb [trusted=yes] file:///tmp/local-repo ./' > /etc/apt/sources.list.d/vos-ui.list
             echo 'deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware' > /etc/apt/sources.list
             echo 'deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware' >> /etc/apt/sources.list
             echo 'deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware' >> /etc/apt/sources.list
@@ -222,7 +222,7 @@ jobs:
             locale-gen
             update-locale LANG=en_US.UTF-8
 
-            # 4. Cài bộ lõi giao diện Fangde V5.0 G240 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
+            # 4. Cài bộ lõi giao diện VOS 5.0 G240 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               found-desktop-environment \
               cdos-plymouth-theme-nfslogo \
@@ -273,7 +273,7 @@ jobs:
             printf '[Seat:*]\nuser-session=cdos-xorg\n' > /etc/lightdm/lightdm.conf.d/40-vos-session.conf
             printf '[Seat:*]\nautologin-user=user\nautologin-user-timeout=0\nautologin-session=cdos-xorg\npam-autologin-service=lightdm-autologin\n' > /etc/lightdm/lightdm.conf.d/50-vos-live-autologin.conf
             printf '[Unit]\nAfter=live-config.service\nWants=live-config.service\n' > /etc/systemd/system/lightdm.service.d/10-vos-live-after-live-config.conf
-            printf '#!/bin/sh\nif [ \"\$(id -un)\" = \"user\" ] && grep -qw \"boot=live\" /proc/cmdline 2>/dev/null; then\n  gsettings set org.cdos.desktop.screensaver lock-enabled false 2>/dev/null || true\n  gsettings set org.cdos.settings-daemon.plugins.power lock-on-screensaver false 2>/dev/null || true\n  gsettings set org.cdos.desktop.session idle-delay 0 2>/dev/null || true\nfi\n' > /etc/X11/Xsession.d/90-vos-live-nolock
+            printf '#!/bin/sh\nif [ \"\$(id -un)\" = \"user\" ] && grep -qw \"boot=live\" /proc/cmdline 2>/dev/null; then\n  gsettings set org.cdos.desktop.screensaver lock-enabled false 2>/dev/null || true\n  gsettings set org.cdos.settings-daemon.plugins.power lock-on-screensaver false 2>/dev/null || true\n  gsettings set org.cdos.settings-daemon.plugins.power idle-screensaver-timeout 0 2>/dev/null || true\n  gsettings set org.cdos.settings-daemon.plugins.power sleep-display-ac 0 2>/dev/null || true\n  gsettings set org.cdos.settings-daemon.plugins.power sleep-display-battery 0 2>/dev/null || true\n  gsettings set org.cdos.settings-daemon.plugins.power sleep-inactive-ac-timeout 0 2>/dev/null || true\n  gsettings set org.cdos.settings-daemon.plugins.power sleep-inactive-battery-timeout 0 2>/dev/null || true\n  gsettings set org.cdos.desktop.session idle-delay 0 2>/dev/null || true\n  xset -dpms s off 2>/dev/null || true\nfi\n' > /etc/X11/Xsession.d/90-vos-live-nolock
             systemctl enable live-config.service 2>/dev/null || true
 
             # Tắt tiếng bíp loa PC speaker khi khởi động
@@ -297,7 +297,7 @@ jobs:
 
             # Dọn dẹp cấu hình tạm và bộ nhớ đệm trước khi đóng gói ISO
             apt-get clean
-            rm -f /usr/sbin/policy-rc.d /etc/apt/sources.list.d/fangde-ui.list /etc/apt/preferences.d/fangde-priority
+            rm -f /usr/sbin/policy-rc.d /etc/apt/sources.list.d/vos-ui.list /etc/apt/preferences.d/vos-priority
             rm -rf /tmp/local-repo /var/lib/apt/lists/*
           "
 
@@ -359,13 +359,13 @@ jobs:
             MENU LABEL VOS Desktop 5.0 Live (kernel ${KVER})
             SAY "Booting VOS Desktop 5.0 Live (kernel ${KVER})..."
             LINUX /live/vmlinuz
-            APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS locales=en_US.UTF-8 quiet splash
+            APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash
 
           LABEL onlyinstall
             MENU LABEL VOS Desktop 5.0 OnlyInstall (kernel ${KVER})
             SAY "Booting VOS Desktop 5.0 OnlyInstall Mode (kernel ${KVER})..."
             LINUX /live/vmlinuz
-            APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS locales=en_US.UTF-8 quiet splash only-installer
+            APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash only-installer
 
           LABEL mainmenu
             MENU LABEL Back
@@ -409,12 +409,12 @@ jobs:
           fi
 
           menuentry "VOS Desktop 5.0 Live (kernel ${KVER})" {
-            linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS locales=en_US.UTF-8 quiet splash
+            linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash
             initrd /live/initrd.img
           }
 
           menuentry "VOS Desktop 5.0 OnlyInstall (kernel ${KVER})" {
-            linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS locales=en_US.UTF-8 quiet splash only-installer
+            linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash only-installer
             initrd /live/initrd.img
           }
           EOF
