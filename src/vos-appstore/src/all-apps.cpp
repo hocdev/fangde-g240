@@ -75,6 +75,8 @@ public:
 
     static QRect actionRect(const QRect &row, const QModelIndex &index)
     {
+        if (!index.data(Qt::UserRole + 5).toString().isEmpty())
+            return QRect(row.right() - 78, row.center().y() - 13, 68, 26);
         const auto alignedInset = index.data(ActionRightInsetRole);
         const bool catalogue = index.data(Qt::UserRole + 10).toInt() == 3 ||
                                index.data(Qt::UserRole + 8).toBool();
@@ -208,12 +210,13 @@ public:
                 QApplication::style()->drawPrimitive(QStyle::PE_IndicatorCheckBox, &check, painter);
                 if (!icon.isNull()) icon.paint(painter, QRect(row.left() + 39, row.center().y() - 16, 32, 32));
             }
-            const int versionX = row.right() - 112;
-            const int sizeX = versionX - 83;
+            const int actionCol = 82;
+            const int versionX = row.right() - actionCol - 100;
+            const int sizeX = versionX - 76;
             const int textX = row.left() + 83;
             painter->setFont(option.font);
             painter->setPen(QColor("#333333"));
-            const int nameWidth = qMax(1, sizeX - textX - 6);
+            const int nameWidth = qMax(1, sizeX - textX - 16);
             const auto text = index.data(Qt::DisplayRole).toString();
             painter->drawText(QRect(textX, row.top() + 8, nameWidth, 20),
                               Qt::AlignVCenter, option.fontMetrics.elidedText(text.section('\n', 0, 0), Qt::ElideRight, nameWidth));
@@ -223,10 +226,21 @@ public:
             if (busy) {
                 paintTask(painter, option, index);
             } else {
-                painter->drawText(QRect(sizeX, row.top(), 80, row.height()), Qt::AlignVCenter,
+                painter->drawText(QRect(sizeX, row.top(), 72, row.height()), Qt::AlignVCenter,
                               index.data(Qt::UserRole + 6).toString());
-                painter->drawText(QRect(versionX, row.top(), 108, row.height()), Qt::AlignVCenter,
-                              option.fontMetrics.elidedText(installedVersion, Qt::ElideRight, 108));
+                painter->drawText(QRect(versionX, row.top(), 94, row.height()), Qt::AlignVCenter,
+                              option.fontMetrics.elidedText(installedVersion, Qt::ElideRight, 94));
+                if (!action.isEmpty()) {
+                    const auto button = actionRect(row, index);
+                    painter->setRenderHint(QPainter::Antialiasing);
+                    const bool isInstalled = index.data(InstalledRole).toBool();
+                    painter->setPen(QColor(isInstalled ? "#A8CFC5" : "#1D54C4"));
+                    painter->setBrush(QColor(isInstalled ? "#D7F3EB" : "#1D54C4"));
+                    painter->drawRoundedRect(QRectF(button).adjusted(.5, .5, -.5, -.5), 6, 6);
+                    painter->setPen(QColor(isInstalled ? "#075B51" : "#FFFFFF"));
+                    painter->drawText(button.adjusted(4, 0, -4, 0), Qt::AlignCenter,
+                                      option.fontMetrics.elidedText(action, Qt::ElideRight, button.width() - 8));
+                }
             }
             painter->setPen(QColor("#e5e5e5"));
             painter->drawLine(row.bottomLeft(), row.bottomRight());
@@ -238,7 +252,7 @@ public:
         if (downloading)
             textRight = taskButtonRect(option.rect, index).left() - 140;
         else if (busy || !action.isEmpty())
-            textRight = button.left() - 8;
+            textRight = button.left() - 24;
         const int width = qMax(1, textRight - x);
         painter->setFont(option.font);
         painter->setPen(QColor("#272b30"));
@@ -554,11 +568,14 @@ public:
         });
         columns->addWidget(new QLabel(label("Name", "Tên", "名称")), 1);
         auto *sizeTitle = new QLabel(label("Size", "Dung lượng", "大小"));
-        sizeTitle->setFixedWidth(83);
+        sizeTitle->setFixedWidth(76);
         columns->addWidget(sizeTitle);
         auto *versionTitle = new QLabel(label("Version", "Phiên bản", "版本"));
-        versionTitle->setFixedWidth(112);
+        versionTitle->setFixedWidth(100);
         columns->addWidget(versionTitle);
+        auto *actionTitle = new QLabel;
+        actionTitle->setFixedWidth(82);
+        columns->addWidget(actionTitle);
         auto *columnBar = new QWidget;
         columnBar->setStyleSheet("background: #f6f6f6;");
         columnBar->setLayout(columns);
@@ -2239,6 +2256,10 @@ private:
                         item->setData(Qt::UserRole + 5, updates ? upgradeVersions.value(package) : fields[1]);
                         item->setData(Qt::UserRole + 7, fields[1]);
                         item->setData(Qt::UserRole + 6, locale.formattedDataSize(fields[3].toLongLong() * 1024));
+                        if (!drivers) {
+                            item->setData(CatalogueRow::InstalledRole, true);
+                            item->setData(Qt::UserRole + 3, label("Open", "Mở", "打开"));
+                        }
                         item->setIcon(icon);
                         item->setCheckState(Qt::Unchecked);
                         item->setSizeHint(QSize(0, 59));
