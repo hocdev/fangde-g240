@@ -197,7 +197,7 @@ jobs:
 
       - name: 5b. Khôi phục / Lưu cache hệ thống nền Debian 13 & Nhân
         id: debian-base-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: work/cache/debian-trixie-base.tar.zst
           key: ${{ steps.debian-cache-key.outputs.key }}
