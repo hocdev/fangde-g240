@@ -2,7 +2,7 @@ found-icon-theme (4.0.6-m10+1vos5) unstable; urgency=medium
 
   * Restored original Found, FoundDark, and FoundSnow icon and X11 cursor
     themes from upstream found-icon-theme (4.0.6-m10+1nfs5).
-  * Set dark desktop defaults (FoundDark GTK/icon themes and Found dark
+  * Set light desktop defaults (Found GTK/icon themes and FoundSnow light
     pointer cursor theme) via 20_found-icon-theme.gschema.override.
 
  -- OS Support Team <support@hocdev.com>  Fri, 25 Dec 2026 18:30:00 +0700
