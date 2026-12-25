@@ -2,6 +2,11 @@ name: Build VOS Desktop 5.0 G240 ISO
 
 on:
   workflow_dispatch:
+    inputs:
+      refresh_debian_cache:
+        description: "Tải lại mới hệ thống nền Debian 13 & nhân (bỏ qua cache cũ)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -136,21 +141,148 @@ jobs:
             grub-efi-amd64-bin \
             dosfstools \
             mtools \
-            dpkg-dev
+            dpkg-dev \
+            zstd
 
           set -euo pipefail
           cd custom-debs
           dpkg-scanpackages . | gzip -9c > Packages.gz
 
-      - name: 5. Dựng hệ thống nền Debian 13 (Trixie) chuẩn gốc
+      - name: 5a. Tính khóa cache hệ thống nền Debian 13 & Nhân
+        id: debian-cache-key
         run: |
-          sudo mkdir -p work/chroot
+          set -euo pipefail
+          get_kernel_ver() {
+            curl -fsSL "$1" 2>/dev/null | xz -dc 2>/dev/null | awk '
+              $0 == "Package: linux-image-amd64" { found=1; next }
+              found && /^Version: / { print $2; exit }
+              found && /^$/ { found=0 }
+            ' || true
+          }
+
+          KERNEL_VER="$(get_kernel_ver http://security.debian.org/debian-security/dists/trixie-security/main/binary-amd64/Packages.xz)"
+          if [ -z "$KERNEL_VER" ]; then
+            KERNEL_VER="$(get_kernel_ver http://deb.debian.org/debian/dists/trixie-updates/main/binary-amd64/Packages.xz)"
+          fi
+          if [ -z "$KERNEL_VER" ]; then
+            KERNEL_VER="$(get_kernel_ver http://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.xz)"
+          fi
+          KERNEL_VER="${KERNEL_VER:-default}"
+
+          BASE_SPEC_HASH="$(printf '%s\n' \
+            "suite=trixie" \
+            "arch=amd64" \
+            "kernel=linux-image-amd64 firmware-linux-free firmware-linux-nonfree" \
+            "base=systemd-sysv live-boot live-config live-config-systemd xorg dbus-x11 network-manager lightdm alsa-utils pulseaudio pulseaudio-utils libcanberra-pulse sound-theme-freedesktop locales fonts-wqy-microhei fonts-noto-core sudo" \
+            "locales=en_US.UTF-8 vi_VN.UTF-8" \
+            | sha256sum | cut -c1-12)"
+
+          CACHE_KEY="debian-trixie-kernel-${KERNEL_VER}-${BASE_SPEC_HASH}"
+          if [ "${{ inputs.refresh_debian_cache }}" = "true" ]; then
+            CACHE_KEY="${CACHE_KEY}-refresh-${{ github.run_id }}"
+          fi
+          echo "kernel_ver=${KERNEL_VER}" >> "$GITHUB_OUTPUT"
+          echo "key=${CACHE_KEY}" >> "$GITHUB_OUTPUT"
+          echo "Debian base + kernel cache key: ${CACHE_KEY}"
+
+      - name: 5b. Khôi phục / Lưu cache hệ thống nền Debian 13 & Nhân
+        id: debian-base-cache
+        uses: actions/cache@v4
+        with:
+          path: work/cache/debian-trixie-base.tar.zst
+          key: ${{ steps.debian-cache-key.outputs.key }}
+
+      - name: 5c. Dựng hoặc giải nén hệ thống nền Debian 13 (Trixie) & Nhân
+        run: |
+          set -euo pipefail
+          sudo rm -rf work/chroot
+          sudo mkdir -p work/chroot work/cache
           sudo chown root:root work/chroot
           sudo chmod 755 work/chroot
-          sudo debootstrap --arch=amd64 --variant=minbase trixie work/chroot http://deb.debian.org/debian || {
-            cat work/chroot/debootstrap/debootstrap.log
-            exit 1
-          }
+
+          if [ "${{ steps.debian-base-cache.outputs.cache-hit }}" = "true" ] && [ -f work/cache/debian-trixie-base.tar.zst ]; then
+            echo "=== Cache HIT: Giải nén nền Debian 13 & Nhân (${{ steps.debian-cache-key.outputs.kernel_ver }}) ==="
+            sudo tar --zstd --numeric-owner -xpf work/cache/debian-trixie-base.tar.zst -C work/chroot
+          else
+            echo "=== Cache MISS: Tải mới Debian 13 (Trixie) & Nhân (${{ steps.debian-cache-key.outputs.kernel_ver }}) ==="
+            sudo debootstrap --arch=amd64 --variant=minbase trixie work/chroot http://deb.debian.org/debian || {
+              cat work/chroot/debootstrap/debootstrap.log
+              exit 1
+            }
+
+            cleanup_base_mounts() {
+              for m in work/chroot/dev/pts work/chroot/dev work/chroot/run work/chroot/proc work/chroot/sys; do
+                if mountpoint -q "$m"; then
+                  sudo umount "$m"
+                fi
+              done
+            }
+            trap cleanup_base_mounts EXIT
+
+            sudo mount --bind /dev work/chroot/dev
+            sudo mount --bind /dev/pts work/chroot/dev/pts
+            sudo mount -t tmpfs tmpfs work/chroot/run
+            sudo mount -t proc none work/chroot/proc
+            sudo mount -t sysfs none work/chroot/sys
+            sudo cp -L /etc/resolv.conf work/chroot/etc/resolv.conf
+
+            sudo chroot work/chroot /bin/bash -euo pipefail -c '
+              printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d
+              chmod +x /usr/sbin/policy-rc.d
+
+              printf "Acquire::Check-Valid-Until \"false\";\n" > /etc/apt/apt.conf.d/99no-check-valid-until
+
+              echo "deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware" > /etc/apt/sources.list
+              echo "deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware" >> /etc/apt/sources.list
+              echo "deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware" >> /etc/apt/sources.list
+
+              apt-get update
+
+              # 1. Cài Kernel + Firmware từ Debian 13 (Trixie)
+              DEBIAN_FRONTEND=noninteractive apt-get install -y \
+                linux-image-amd64 \
+                firmware-linux-free \
+                firmware-linux-nonfree
+
+              # 2. Cài Live Boot, Xorg, Mạng, Màn hình đăng nhập & Bộ chữ quốc tế
+              DEBIAN_FRONTEND=noninteractive apt-get install -y \
+                systemd-sysv \
+                live-boot \
+                live-config \
+                live-config-systemd \
+                xorg \
+                dbus-x11 \
+                network-manager \
+                lightdm \
+                alsa-utils \
+                pulseaudio \
+                pulseaudio-utils \
+                libcanberra-pulse \
+                sound-theme-freedesktop \
+                locales \
+                fonts-wqy-microhei \
+                fonts-noto-core \
+                sudo
+
+              # 3. Cấu hình ngôn ngữ Quốc tế (Tiếng Anh & Tiếng Việt)
+              sed -i "s/^# *\(en_US.UTF-8\)/\1/" /etc/locale.gen
+              sed -i "s/^# *\(vi_VN.UTF-8\)/\1/" /etc/locale.gen
+              locale-gen
+              update-locale LANG=en_US.UTF-8
+
+              apt-get clean
+              rm -rf /var/lib/apt/lists/*
+            '
+
+            cleanup_base_mounts
+            trap - EXIT
+
+            echo "=== Đóng gói cache Debian 13 & Nhân -> work/cache/debian-trixie-base.tar.zst ==="
+            sudo tar --zstd --numeric-owner -cpf work/cache/debian-trixie-base.tar.zst -C work/chroot .
+            sudo chown "$(id -u):$(id -g)" work/cache/debian-trixie-base.tar.zst
+            chmod 0644 work/cache/debian-trixie-base.tar.zst
+            ls -lh work/cache/debian-trixie-base.tar.zst
+          fi
 
       - name: 6. Chroot và cài đặt lõi VOS Desktop 5.0 G240
         run: |
@@ -179,51 +311,12 @@ jobs:
             printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
             chmod +x /usr/sbin/policy-rc.d
 
-            # Bỏ kiểm tra Valid-Until cho kho archive.debian.org (bullseye-backports / security)
-            printf 'Acquire::Check-Valid-Until \"false\";\n' > /etc/apt/apt.conf.d/99no-check-valid-until
-
             printf 'Package: *\nPin: origin \"\"\nPin-Priority: 1001\n' > /etc/apt/preferences.d/vos-priority
-
             echo 'deb [trusted=yes] file:///tmp/local-repo ./' > /etc/apt/sources.list.d/vos-ui.list
-            echo 'deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware' > /etc/apt/sources.list
-            echo 'deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware' >> /etc/apt/sources.list
-            echo 'deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware' >> /etc/apt/sources.list
 
             apt-get update
 
-            # 1. Cài Kernel + Firmware từ Debian 13 (Trixie)
-            DEBIAN_FRONTEND=noninteractive apt-get install -y \
-              linux-image-amd64 \
-              firmware-linux-free \
-              firmware-linux-nonfree
-
-            # 2. Cài Live Boot, Xorg, Mạng, Màn hình đăng nhập & Bộ chữ quốc tế
-            DEBIAN_FRONTEND=noninteractive apt-get install -y \
-              systemd-sysv \
-              live-boot \
-              live-config \
-              live-config-systemd \
-              xorg \
-              dbus-x11 \
-              network-manager \
-              lightdm \
-              alsa-utils \
-              pulseaudio \
-              pulseaudio-utils \
-              libcanberra-pulse \
-              sound-theme-freedesktop \
-              locales \
-              fonts-wqy-microhei \
-              fonts-noto-core \
-              sudo
-
-            # 3. Cấu hình ngôn ngữ Quốc tế (Tiếng Anh & Tiếng Việt)
-            sed -i 's/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen
-            sed -i 's/^# *\(vi_VN.UTF-8\)/\1/' /etc/locale.gen
-            locale-gen
-            update-locale LANG=en_US.UTF-8
-
-            # 4. Cài bộ lõi giao diện VOS 5.0 G240 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
+            # Cài bộ lõi giao diện VOS 5.0 G240 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               found-desktop-environment \
               cdos-plymouth-theme-nfslogo \
