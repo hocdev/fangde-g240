@@ -2,14 +2,10 @@ name: Build VOS Desktop 5.0 G240 ISO
 
 on:
   workflow_dispatch:
-    inputs:
-      refresh_debian_cache:
-        description: "Tải lại mới hệ thống nền Debian 13 & nhân (bỏ qua cache cũ)"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build-iso:
@@ -178,9 +174,6 @@ jobs:
             | sha256sum | cut -c1-12)"
 
           CACHE_KEY="debian-trixie-kernel-${KERNEL_VER}-${BASE_SPEC_HASH}"
-          if [ "${{ inputs.refresh_debian_cache }}" = "true" ]; then
-            CACHE_KEY="${CACHE_KEY}-refresh-${{ github.run_id }}"
-          fi
           echo "kernel_ver=${KERNEL_VER}" >> "$GITHUB_OUTPUT"
           echo "key=${CACHE_KEY}" >> "$GITHUB_OUTPUT"
           echo "Debian base + kernel cache key: ${CACHE_KEY}"
@@ -283,6 +276,20 @@ jobs:
             chmod 0644 work/cache/debian-trixie-base.tar.zst
             ls -lh work/cache/debian-trixie-base.tar.zst
           fi
+
+      - name: 5d. Xóa cache Debian & Nhân cũ khi có bản mới
+        if: steps.debian-base-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_KEY: ${{ steps.debian-cache-key.outputs.key }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
+            --jq '.actions_caches[] | select(.key | startswith("debian-trixie-kernel-")) | select(.key != env.NEW_KEY) | .id' 2>/dev/null \
+          | while read -r cid; do
+              [ -n "$cid" ] || continue
+              echo "Deleting old Debian cache ID: $cid"
+              gh api -X DELETE "repos/${{ github.repository }}/actions/caches/${cid}" >/dev/null 2>&1 || true
+            done || true
 
       - name: 6. Chroot và cài đặt lõi VOS Desktop 5.0 G240
         run: |
