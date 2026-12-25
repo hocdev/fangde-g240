@@ -1,4 +1,4 @@
-##锁屏二维码认证
+## Lock screen QR authentication
 auth    required                pam_env.so	readenv=1 envfile=/etc/default/locale
 auth 	requisite               pam_nfs_faillock.so preauth
 auth    [success=4 abort=die default=ignore]   pam_nfs_qr.so

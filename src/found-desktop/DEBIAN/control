@@ -2,7 +2,7 @@ Package: found-desktop
 Priority: optional
 Section: gnome
 Installed-Size: 3060
-Maintainer: OS Support Team <support@nfschina.com>
+Maintainer: VOS Support Team <support@hocdev.com>
 Architecture: amd64
 Version: 4.0.5-m117+1nfs5
 Provides: cdos-screensaver, notification-daemon, x-window-manager

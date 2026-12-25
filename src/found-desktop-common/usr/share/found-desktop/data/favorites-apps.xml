@@ -20,7 +20,6 @@
   <group name="2" section="1">
     <label translatable="yes">Security</label>
     <item>nfw.desktop</item>
-    <item>NFSantivirus.desktop</item>
     <item>cdos-securitycenter.desktop</item>
   </group>
 

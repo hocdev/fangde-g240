@@ -102,7 +102,7 @@ about_activated (GSimpleAction *action,
                  gpointer       user_data)
 {
 	gtk_show_about_dialog (NULL, "program-name",   _("Settings"),
-			                         "comments",       _("Settings is the primary interface for configuring your system.\n\nEmail: os_support@nfschina.com"),
+			                         "comments",       _("Settings is the primary interface for configuring your system.\n\nEmail: linux@hocdev.com"),
 			                         "logo-icon-name", "gnome-control-center",
                                "version",        VERSION,
                                 NULL);

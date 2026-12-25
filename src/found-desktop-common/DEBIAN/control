@@ -2,7 +2,7 @@ Package: found-desktop-common
 Priority: optional
 Section: gnome
 Installed-Size: 4353
-Maintainer: OS Support Team <support@nfschina.com>
+Maintainer: VOS Support Team <support@hocdev.com>
 Architecture: all
 Source: found-desktop
 Version: 4.0.5-m117+1nfs5

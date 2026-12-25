@@ -7,7 +7,7 @@
     border:none;
 }
 
-/*左边窗体*/
+/* Left sidebar container */
 QWidget#left_widget{
     min-width:184px;
     max-width:184px;
@@ -16,19 +16,19 @@ QWidget#left_widget{
     border-bottom-left-radius: 6px;
 }
 
-/*右边头部窗体*/
+/* Right header container */
 QWidget#right_head_widget{
     background: #FFFFFF;
     border-top-right-radius: 6px;
 }
 
-/*右边主体窗体*/
+/* Right main content container */
 QWidget#right_body_widget{
     background:#FFFFFF;
     border-bottom-right-radius: 6px;
 }
 
-/*关闭窗口按钮*/
+/* Close window button */
 QPushButton#close_pushButton,QPushButton#task_manager_close_pushButton,QPushButton#set_close_pushButton{
     background: url(":/image/new_close_normal.svg") center no-repeat;
 }
@@ -41,7 +41,7 @@ QPushButton#close_pushButton:pressed,QPushButton#task_manager_close_pushButton:p
     background: #C42B1C url(":/image/new_close_hover_click.svg") center no-repeat;
 }
 
-/*最大化窗口按钮*/
+/* Maximize window button */
 QPushButton#max_pushButton{
     background: url(":/image/new_max.svg") center no-repeat;
 }
@@ -54,7 +54,7 @@ QPushButton#max_pushButton:pressed{
     background: #CACACA url(":/image/new_max.svg") center no-repeat;
 }
 
-/*最小化窗口按钮*/
+/* Minimize window button */
 QPushButton#min_pushButton{
     background: url(":/image/new_min.svg") center no-repeat;
 }
@@ -67,7 +67,7 @@ QPushButton#min_pushButton:pressed{
     background: #CACACA url(":/image/new_min.svg") center no-repeat;
 }
 
-/*菜单*menu_pushButton*/
+/* Menu button (menu_pushButton) */
 QPushButton#menu_pushButton{
     background:url(":/image/new_menu.svg") center no-repeat;
 }
@@ -80,7 +80,7 @@ QPushButton#menu_pushButton:pressed{
     background: #CACACA url(":/image/new_menu.svg") center no-repeat;
 }
 
-/*刷新refresh_pushButton*/
+/* Refresh button (refresh_pushButton) */
 QPushButton#refresh_pushButton{
     background:url(":/image/new_refresh.svg") center no-repeat;
 }
@@ -93,7 +93,7 @@ QPushButton#refresh_pushButton:pressed{
     background: #CACACA url(":/image/new_refresh.svg") center no-repeat;
 }
 
-/*搜索框*/
+/* Search container */
 QWidget#sercher_widget{
     min-width: 325px;
     max-width: 325px;
@@ -101,11 +101,11 @@ QWidget#sercher_widget{
     border-radius: 6px;
 }
 
-/*搜索行编辑*/
+/* Search input line edit */
 QLineEdit#search_lineEdit{
     color:#B4B4B4;
 }
-/*搜索按钮*/
+/* Search button */
 QPushButton#search_pushButton{
     border-width: 2px;
     border-image:url(:/image/search_icon.png) 0 0 0 0;
@@ -151,10 +151,10 @@ QScrollArea{
 }
 
 /*
- 垂直滚动条
+ Vertical scrollbar
 */
 QScrollBar:vertical  {
-    background: #F2F2F2;/*背景色*/
+    background: #F2F2F2;/* Background color */
     max-width:10px;
     padding-top:0px;
     padding-bottom:0px;
@@ -210,10 +210,10 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical  {
 }
 
 /*
- * 水平滚动条
+ * Horizontal scrollbar
  */
 QScrollBar:horizontal{
-    background: #F2F2F2;/*背景色*/
+    background: #F2F2F2;/* Background color */
     margin:0px;
     border-radius: 5px
 }
@@ -270,7 +270,7 @@ QLabel#labelTitle{
     font-weight: 600;
 }
 
-/*轮播图*/
+/* Banner carousel */
 QLabel#image_label{
     border-radius :  6px ;
 }
@@ -295,12 +295,12 @@ QPushButton#right_pushButton{
     background:rgba(0,0,0,0.1);
 }
 
-/*热门游戏*/
+/* Popular games */
 QScrollArea#scrollAreaWidgetContents#game_widget{
     background:pink;
 }
 
-/*热门应用,最新上架,热门游戏*/
+/* Popular apps, new arrivals, popular games */
 QLabel#hotText_label,QLabel#newUpText_label,QLabel#gameText_label{
     font-size:18px;
     font-weight:bold;
@@ -320,19 +320,19 @@ QPushButton#showAll_lebel:hover,QPushButton#showAll_lebel:focus{
 QPushButton#showAll_lebel:pressed{
     color:#084A46;
 }
-/*热门应用概要描述*/
+/* Popular app summary description */
 QLabel#hotDetailDesc_label{
     font-size:13px;
     color:#888888;
 }
 
-/*热门应用小分隔线*/
+/* Popular app divider */
 Line#spiter_line,Line#long_spiter_line,Line#newUp_line{
     border: 2px;
     background: red;
 }
 
-/*热门应用的状态，安装，打开*/
+/* Popular app action state: install, open */
 QPushButton#appAction_pushButton,QPushButton#app_status_pushButton,QPushButton#drvAction_pushButton{
 
     background: #F0F0F0;
@@ -342,7 +342,7 @@ QPushButton#appAction_pushButton,QPushButton#app_status_pushButton,QPushButton#d
     font-weight:light;
 }
 
-/*详情*/
+/* Details */
 QLabel#detailTop_up_name_label{
     color:#333333;
     font-size:22px;
@@ -357,7 +357,7 @@ QPushButton#detailTop_up_open_pushButton{
     background: #007AFF;
     border-radius: 15px;
 }
-/*详情页面的应用信息*/
+/* App info on details page */
 QLabel#detailPage_cate_label,QLabel#detailPageDownload_label,QLabel#detailPageStar_label,QLabel#detailPageSize_label,
 QLabel#detailPageUpdateTime_label,QLabel#detailPage_user_comment_warnText_label,QLabel#detailPage_allComment_total_label_7,
 QLabel#QLabel#allCate_middle_title_counter_label,#myApp_title_wrapper_widget QLabel,QLabel#installed_counter_label{
@@ -380,7 +380,7 @@ QLabel#detailPage_cateDesc_label,QLabel#detailPageDownloadTotal_label,QLabel#det
     font-size:14px;
     font-weight:bold;
 }
-/*预览,软件简介，更新记录,安全认证,相关应用*/
+/* Preview, description, changelog, security certification, related apps */
 QLabel#preview_text_label_5,QLabel#softwareIntroduce_label,QLabel#updateHistoryText_label,
 QLabel#certificateText_label,QLabel#detailPage_relatedText_label,QLabel#detailPage_user_comment_title_label,
 QLabel#installText_label_2,QLabel#officeMustTitleText_showAll_label,QLabel#allCate_middle_title_name_label,
@@ -485,7 +485,7 @@ QPushButton#all_pause_pushButton{
     border:none;
 }
 
-/*设置页面*/
+/* Settings page */
 QPushButton#set_left_usual_pushButton,QPushButton#set_left_usual_pushButton{
     background: #D3D3D3;
     border-radius: 6px;
@@ -521,7 +521,7 @@ QCheckBox::indicator:checked:pressed
     image: url(:/image/checkbox-selected_click.png);
 }
 
-/*翻页设置开始*/
+/* Pagination styles start */
 QPushButton#buttonPrevPage{
     image:url(:/image/page_left.png);
 }
@@ -553,7 +553,7 @@ QPushButton#buttonLastPage:hover{
 QLineEdit#editGotoPage{
     border:2px solid #E6E6E6;
 }
-/*翻页设置结束*/
+/* Pagination styles end */
 QToolTip {
   border: 1px solid #333333;
   border-radius: 3px;
