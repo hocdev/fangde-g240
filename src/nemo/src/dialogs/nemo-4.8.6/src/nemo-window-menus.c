@@ -392,7 +392,7 @@ action_about_nemo_callback (GtkAction *action,
 
 		gtk_css_provider_load_from_data (background,
 		                                 "box { background-color: @theme_base_color;"
-		                                 " border-radius: 0 0 8px 8px; }", -1, NULL);
+		                                 " border-radius: 0; }", -1, NULL);
 		gtk_style_context_add_provider (gtk_widget_get_style_context (content),
 		                                GTK_STYLE_PROVIDER (background),
 		                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);

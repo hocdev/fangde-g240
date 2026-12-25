@@ -12,8 +12,8 @@ headerbar:backdrop
 
 decoration
 {
-    border-bottom-left-radius: 6px;
-    border-bottom-right-radius: 6px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
 }
 
 headerbar.default-decoration

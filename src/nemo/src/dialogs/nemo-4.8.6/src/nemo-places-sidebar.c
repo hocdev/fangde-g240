@@ -4215,6 +4215,7 @@ nemo_places_sidebar_init (NemoPlacesSidebar *sidebar)
 	g_object_set (cell,
 		      "ellipsize", PANGO_ELLIPSIZE_END,
 		      "ellipsize-set", TRUE,
+		      "xpad", 6,
 		      NULL);
 
 	/* eject icon renderer */
@@ -4245,6 +4246,7 @@ nemo_places_sidebar_init (NemoPlacesSidebar *sidebar)
 	g_object_set (cell,
 		      "ellipsize", PANGO_ELLIPSIZE_END,
 		      "ellipsize-set", TRUE,
+		      "xpad", 6,
 		      NULL);
 
 	g_signal_connect (cell, "edited",

@@ -1499,23 +1499,24 @@ create_condition_filters (NemoQueryEditor *editor,
     GtkWidget *label;
     GtkWidget *search_current_label;
     GtkWidget *image;
-    GtkWidget *scope_box;
     NemoQueryEditorRow *row;
     NemoQueryEditorRowType type;
     NemoQueryEditorPrivate *priv;
+    GtkGrid *grid = GTK_GRID (conditions);
 
     priv = editor->priv;
 
-    scope_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-    gtk_container_add (GTK_CONTAINER (conditions), scope_box);
-
     search_current_label = gtk_label_new (_("Search Scope:"));
+    gtk_label_set_xalign (GTK_LABEL (search_current_label), 0.0f);
+    gtk_style_context_add_class (gtk_widget_get_style_context (search_current_label), "search-filter-label");
     gtk_widget_show (search_current_label);
-    gtk_box_pack_start (GTK_BOX (scope_box), search_current_label, FALSE, FALSE, 0);
+    gtk_grid_attach (grid, search_current_label, 0, 0, 1, 1);
 
     priv->search_current_button = gtk_button_new_with_label (_("Current"));
+    gtk_widget_set_size_request (priv->search_current_button, 150, -1);
+    gtk_widget_set_halign (priv->search_current_button, GTK_ALIGN_FILL);
     gtk_widget_show (priv->search_current_button);
-    gtk_box_pack_start (GTK_BOX (scope_box), priv->search_current_button, FALSE, FALSE, 0);
+    gtk_grid_attach (grid, priv->search_current_button, 1, 0, 1, 1);
 
     image = gtk_image_new ();
     gtk_button_set_image (GTK_BUTTON (priv->search_current_button), image);
@@ -1526,19 +1527,37 @@ create_condition_filters (NemoQueryEditor *editor,
 
     for (type = 0; type < NEMO_QUERY_EDITOR_ROW_LAST; type++)
     {
+        /* Place items in a clean 2x2 grid:
+         * Row 0: Search Scope | File Type
+         * Row 1: Modified Date | File Size
+         */
+        gint col = (type == NEMO_QUERY_EDITOR_ROW_TYPE || type == NEMO_QUERY_EDITOR_ROW_SIZE) ? 2 : 0;
+        gint row_idx = (type == NEMO_QUERY_EDITOR_ROW_TYPE) ? 0 : 1;
+
         row = g_new0 (NemoQueryEditorRow, 1);
         row->editor = editor;
         row->type = type;
-        row->hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+        row->hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
         label = gtk_label_new (NULL);
         row->label = label;
         gtk_label_set_text (GTK_LABEL (label), gettext (row_type[type].name));
+        gtk_label_set_xalign (GTK_LABEL (label), 0.0f);
+        gtk_style_context_add_class (gtk_widget_get_style_context (label), "search-filter-label");
+        if (col == 2) {
+            gtk_widget_set_margin_start (label, 18);
+        }
         gtk_widget_show (label);
-        gtk_box_pack_start (GTK_BOX (row->hbox), label, FALSE, FALSE, 0);
+        gtk_grid_attach (grid, label, col, row_idx, 1, 1);
 
         create_type_widgets (row);
-        gtk_container_add (GTK_CONTAINER (conditions), row->hbox);
+        gtk_widget_set_halign (row->hbox, GTK_ALIGN_FILL);
+        if (row->type_widget != NULL) {
+            gtk_widget_set_size_request (row->type_widget, 150, -1);
+            gtk_widget_set_halign (row->type_widget, GTK_ALIGN_FILL);
+            gtk_box_set_child_packing (GTK_BOX (row->hbox), row->type_widget, TRUE, TRUE, 0, GTK_PACK_START);
+        }
+        gtk_grid_attach (grid, row->hbox, col + 1, row_idx, 1, 1);
 
         editor->priv->rows = g_list_append (editor->priv->rows, row);
     }
@@ -1559,15 +1578,43 @@ nemo_query_editor_init (NemoQueryEditor *editor)
     priv->histories = g_settings_get_strv (nemo_preferences,
                                            NEMO_PREFERENCES_SAVED_SEARCHES);
 
+    static gboolean filter_css_installed = FALSE;
+
+    if (!filter_css_installed) {
+        g_autoptr(GtkCssProvider) filter_css = gtk_css_provider_new ();
+        gtk_css_provider_load_from_data (filter_css,
+            ".nemo-search-filter-bar {"
+            "  background-color: alpha(@theme_fg_color, 0.03);"
+            "  border-bottom: 1px solid alpha(@theme_fg_color, 0.12);"
+            "  padding: 8px 14px;"
+            "  margin: 0;"
+            "}"
+            ".nemo-search-filter-bar .search-filter-label {"
+            "  color: alpha(@theme_fg_color, 0.72);"
+            "  font-size: 92%;"
+            "}"
+            ".nemo-search-filter-bar button,"
+            ".nemo-search-filter-bar combobox > box > button.combo {"
+            "  min-height: 26px;"
+            "  padding: 2px 10px;"
+            "  border-radius: 5px;"
+            "  font-size: 92%;"
+            "}",
+            -1, NULL);
+        gtk_style_context_add_provider_for_screen (
+            gdk_screen_get_default (),
+            GTK_STYLE_PROVIDER (filter_css),
+            GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 2);
+        filter_css_installed = TRUE;
+    }
+
     gtk_style_context_add_class (gtk_widget_get_style_context (GTK_WIDGET (editor)),
-                                 GTK_STYLE_CLASS_TOOLBAR);
-    gtk_style_context_add_class (gtk_widget_get_style_context (GTK_WIDGET (editor)),
-                                 GTK_STYLE_CLASS_PRIMARY_TOOLBAR);
+                                 "nemo-search-filter-bar");
 
     gtk_orientable_set_orientation (GTK_ORIENTABLE (editor), GTK_ORIENTATION_VERTICAL);
 
     priv->vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
-    gtk_container_set_border_width (GTK_CONTAINER (priv->vbox), 6);
+    gtk_container_set_border_width (GTK_CONTAINER (priv->vbox), 0);
     gtk_box_pack_start (GTK_BOX (editor), priv->vbox,
                         FALSE, FALSE, 0);
     gtk_widget_show (priv->vbox);
@@ -1794,13 +1841,7 @@ static void
 setup_widgets (NemoQueryEditor *editor, 
                GtkWidget *entry)
 {
-    GtkWidget *entry_hbox;
     GtkWidget *conditions;
-
-    /* Create visible part: */
-    entry_hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-    gtk_widget_show (entry_hbox);
-    gtk_box_pack_start (GTK_BOX (editor->priv->vbox), entry_hbox, FALSE, FALSE, 0);
 
     editor->priv->entry = entry;
 
@@ -1813,11 +1854,10 @@ setup_widgets (NemoQueryEditor *editor,
     g_signal_connect_object (editor->priv->entry, "button-press-event",
                              G_CALLBACK (on_button_press_event), editor, 0);
 
-    /* Keep each label with its filter and wrap the groups on narrow windows. */
-    conditions = gtk_flow_box_new ();
-    gtk_flow_box_set_selection_mode (GTK_FLOW_BOX (conditions), GTK_SELECTION_NONE);
-    gtk_flow_box_set_column_spacing (GTK_FLOW_BOX (conditions), 6);
-    gtk_flow_box_set_row_spacing (GTK_FLOW_BOX (conditions), 6);
+    /* Compact aligned 2x2 filter grid */
+    conditions = gtk_grid_new ();
+    gtk_grid_set_column_spacing (GTK_GRID (conditions), 8);
+    gtk_grid_set_row_spacing (GTK_GRID (conditions), 6);
     gtk_box_pack_start (GTK_BOX (editor->priv->vbox), conditions, FALSE, FALSE, 0);
 
     create_condition_filters (editor, conditions);

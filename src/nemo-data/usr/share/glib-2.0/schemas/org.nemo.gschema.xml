@@ -542,7 +542,7 @@
 
   <schema id="org.nemo.desktop" path="/org/nemo/desktop/" gettext-domain="nemo">
     <key name="font" type="s">
-      <default l10n="messages" context="desktop-font">'Noto Sans 12'</default>
+      <default l10n="messages" context="desktop-font">'Noto Sans 10'</default>
       <summary>Desktop font</summary>
       <description>The font description used for the icons on the desktop.</description>
     </key>

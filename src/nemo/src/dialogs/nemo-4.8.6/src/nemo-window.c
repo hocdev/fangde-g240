@@ -642,6 +642,33 @@ nemo_window_constructed (GObject *self)
 	header_bar = gtk_header_bar_new ();
 	gtk_header_bar_set_show_close_button (GTK_HEADER_BAR (header_bar), TRUE);
 	gtk_style_context_add_class (gtk_widget_get_style_context (GTK_WIDGET (header_bar)), "nemo-window-headerbar");
+	{
+		static gboolean headerbar_css_installed = FALSE;
+		if (!headerbar_css_installed) {
+			g_autoptr(GtkCssProvider) headerbar_css = gtk_css_provider_new ();
+			gtk_css_provider_load_from_data (headerbar_css,
+				"headerbar.nemo-window-headerbar {"
+				"  padding-right: 6px;"
+				"}"
+				"headerbar.nemo-window-headerbar button.titlebutton,"
+				"headerbar.nemo-window-headerbar button.titlebutton:not(.appmenu),"
+				"headerbar.nemo-window-headerbar button.titlebutton.minimize,"
+				"headerbar.nemo-window-headerbar button.titlebutton.maximize,"
+				"headerbar.nemo-window-headerbar button.titlebutton.close {"
+				"  min-width: 30px;"
+				"  min-height: 30px;"
+				"  padding: 0px;"
+				"  margin-left: 1px;"
+				"  margin-right: 1px;"
+				"}",
+				-1, NULL);
+			gtk_style_context_add_provider_for_screen (
+				gdk_screen_get_default (),
+				GTK_STYLE_PROVIDER (headerbar_css),
+				GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 2);
+			headerbar_css_installed = TRUE;
+		}
+	}
 	gtk_window_set_titlebar (GTK_WINDOW (window), header_bar);
 	gtk_widget_show (header_bar);
 

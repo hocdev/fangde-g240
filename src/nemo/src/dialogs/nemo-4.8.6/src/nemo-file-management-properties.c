@@ -1129,17 +1129,16 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
 		GtkWidget *pages = GTK_WIDGET (gtk_builder_get_object (builder, "file_management_pages"));
 		GtkCssProvider *background = gtk_css_provider_new ();
 
-		/* Paint the rounded body separately from GTK's decoration and shadow.
-		 * Keep the scrolled pages' windows clear of the curve. */
+		/* Paint the dialog body separately from GTK's decoration and shadow. */
 		gtk_css_provider_load_from_data (background,
 		                                 "box { background-color: @theme_bg_color;"
-		                                 " border-radius: 0 0 8px 8px; }", -1, NULL);
+		                                 " border-radius: 0; }", -1, NULL);
 		gtk_style_context_add_provider (gtk_widget_get_style_context (content),
 		                                GTK_STYLE_PROVIDER (background),
 		                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 		g_object_unref (background);
 		gtk_widget_set_app_paintable (dialog, TRUE);
-		gtk_widget_set_margin_bottom (pages, 8);
+		gtk_widget_set_margin_bottom (pages, 0);
 		g_signal_connect (content, "draw", G_CALLBACK (draw_preferences_background), NULL);
 	}
 
