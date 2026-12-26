@@ -828,7 +828,7 @@ scan_visible_region (guchar         *mask_data,
           for (x = rect.x; x < (rect.x + rect.width); x++)
             {
               int x2 = x;
-              while (mask_data[y * stride + x2] == 255 && x2 < (rect.x + rect.width))
+              while (x2 < rect.x + rect.width && mask_data[y * stride + x2] == 255)
                 x2++;
 
               if (x2 > x)
@@ -878,6 +878,59 @@ get_client_area_rect (MetaWindowActorX11    *actor_x11,
   get_client_area_rect_from_texture (actor_x11, stex, client_area);
 }
 
+static gboolean
+should_round_window (MetaWindow *window)
+{
+  return meta_window_get_window_type (window) == META_WINDOW_NORMAL &&
+         !meta_window_is_fullscreen (window) &&
+         !window->maximized_horizontally && !window->maximized_vertically;
+}
+
+static void
+round_window_mask (MetaWindow *window, cairo_t *cr, cairo_region_t *region,
+                   guchar *mask_data, int stride, int width, int height)
+{
+  MetaRectangle frame, buffer;
+  meta_window_get_frame_rect (window, &frame);
+  meta_window_get_buffer_rect (window, &buffer);
+
+  int left = frame.x - buffer.x;
+  int top = frame.y - buffer.y;
+  int right = left + frame.width;
+  int bottom = top + frame.height;
+  int radius = MIN (12, MIN (frame.width, frame.height) / 2);
+  if (radius < 1 || left < 0 || top < 0 || right > width || bottom > height)
+    return;
+
+  cairo_reset_clip (cr);
+  cairo_new_path (cr);
+  cairo_arc (cr, right - radius, top + radius, radius, -G_PI_2, 0);
+  cairo_arc (cr, right - radius, bottom - radius, radius, 0, G_PI_2);
+  cairo_arc (cr, left + radius, bottom - radius, radius, G_PI_2, G_PI);
+  cairo_arc (cr, left + radius, top + radius, radius, G_PI, 3 * G_PI_2);
+  cairo_close_path (cr);
+  cairo_set_operator (cr, CAIRO_OPERATOR_DEST_IN);
+  cairo_fill (cr);
+  cairo_surface_flush (cairo_get_target (cr));
+
+  cairo_rectangle_int_t bounds = { left, top, frame.width, frame.height };
+  cairo_region_intersect_rectangle (region, &bounds);
+  for (int row = 0; row < 2; row++)
+    for (int col = 0; col < 2; col++)
+      {
+        cairo_rectangle_int_t corner = {
+          col ? right - radius : left, row ? bottom - radius : top, radius, radius
+        };
+        cairo_region_t *scan_area = cairo_region_create_rectangle (&corner);
+        cairo_region_intersect (scan_area, region);
+        cairo_region_t *opaque = scan_visible_region (mask_data, stride, scan_area);
+        cairo_region_subtract_rectangle (region, &corner);
+        cairo_region_union (region, opaque);
+        cairo_region_destroy (opaque);
+        cairo_region_destroy (scan_area);
+      }
+}
+
 static void
 build_and_scan_frame_mask (MetaWindowActorX11    *actor_x11,
                            cairo_region_t        *shape_region)
@@ -904,6 +957,8 @@ build_and_scan_frame_mask (MetaWindowActorX11    *actor_x11,
 
   tex_width = meta_shaped_texture_get_width (stex);
   tex_height = meta_shaped_texture_get_height (stex);
+  if (tex_width == 0 || tex_height == 0)
+    return;
 
   stride = cairo_format_stride_for_width (CAIRO_FORMAT_A8, tex_width);
 
@@ -960,6 +1015,8 @@ build_and_scan_frame_mask (MetaWindowActorX11    *actor_x11,
       cairo_region_destroy (frame_paint_region);
     }
 
+  if (should_round_window (window))
+    round_window_mask (window, cr, shape_region, mask_data, stride, tex_width, tex_height);
   cairo_destroy (cr);
   cairo_surface_destroy (image);
 
@@ -1016,7 +1073,7 @@ update_shape_region (MetaWindowActorX11 *actor_x11)
     }
   else if (window->shape_region != NULL)
     {
-      region = cairo_region_reference (window->shape_region);
+      region = cairo_region_copy (window->shape_region);
     }
   else
     {
@@ -1026,8 +1083,18 @@ update_shape_region (MetaWindowActorX11 *actor_x11)
       region = cairo_region_create_rectangle (&client_area);
     }
 
-  if (window->shape_region || window->frame)
+  if (window->shape_region || window->frame || should_round_window (window))
     build_and_scan_frame_mask (actor_x11, region);
+  else
+    {
+      MetaSurfaceActor *surface = meta_window_actor_get_surface (META_WINDOW_ACTOR (actor_x11));
+      if (surface)
+        {
+          MetaShapedTexture *texture = meta_surface_actor_get_texture (surface);
+          if (texture)
+            meta_shaped_texture_set_mask_texture (texture, NULL);
+        }
+    }
 
   g_clear_pointer (&actor_x11->shape_region, cairo_region_destroy);
   actor_x11->shape_region = region;

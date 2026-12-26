@@ -205,6 +205,73 @@
     background-color: #007aff !important;
 }
 
+.popup-menu .calendar-lunar {
+    color: #476783 !important;
+    font-size: 11px;
+}
+
+.popup-menu .calendar-today .calendar-lunar {
+    color: #e9f5ff !important;
+}
+
+.calendar-festival-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    background-color: #b34520;
+}
+
+.calendar-legend {
+    color: #435f77;
+    font-size: 11px;
+    padding: 5px 8px;
+}
+
+.popup-menu .sound-switch-button {
+    height: 0;
+    width: 0;
+    padding: 0;
+}
+
+.popup-menu .sound-switch-button StIcon {
+    icon-size: 0;
+}
+
+.popup-menu .calendar-change-month-back {
+    background-image: url("light-panel/found-calendar-previous.png");
+}
+
+.popup-menu .calendar-change-month-forward {
+    background-image: url("light-panel/found-calendar-next.png");
+}
+
+.popup-menu .calendar-change-month-back:hover,
+.popup-menu .calendar-change-month-back:active,
+.popup-menu .calendar-change-month-forward:hover,
+.popup-menu .calendar-change-month-forward:active,
+.popup-menu .calendar-month:hover,
+.popup-menu .calendar-year:hover,
+.popup-menu .applet-notification-clear:hover,
+.popup-menu .applet-notification-padding:hover {
+    background-color: #deeffc !important;
+    color: #152638 !important;
+}
+
+.popup-menu .applet-notification,
+.popup-menu .notification-calendar,
+.popup-menu .applet-notification-clear {
+    background-color: #f4f9fe !important;
+}
+
+.popup-menu .notification-title,
+.popup-menu .notification-body,
+.popup-menu .notification-time,
+.popup-menu .notification-time-label,
+.popup-menu .notification-lunar-label,
+.popup-menu .calendar-time-current-date {
+    color: #152638 !important;
+}
+
 .popup-menu .toggle-switch-us,
 .popup-menu .sound-radio-us {
     border: 1px solid #52677a;

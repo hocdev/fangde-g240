@@ -1,4 +1,5 @@
 #include <glib/gi18n.h>
+#include <gtk/gtk.h>
 #include "common.h"
 #include "cdos-tooltip.h"
 #include "applet-calendar-item.h"
@@ -273,6 +274,21 @@ applet_calendar_item_new_with_label_day_and_lunar_and_rest (const gchar *text,
     return item;
 }
 
+static gboolean
+show_festival_details (ClutterActor *actor, ClutterEvent *event, gpointer data)
+{
+    if (clutter_event_get_button (event) != 1)
+        return CLUTTER_EVENT_PROPAGATE;
+
+    GtkWidget *dialog = gtk_message_dialog_new (NULL, 0, GTK_MESSAGE_INFO,
+                                               GTK_BUTTONS_CLOSE, "%s", _("Holiday"));
+    gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (dialog), "%s",
+                                              (const gchar *)data);
+    g_signal_connect (dialog, "response", G_CALLBACK (gtk_widget_destroy), NULL);
+    gtk_window_present (GTK_WINDOW (dialog));
+    return CLUTTER_EVENT_STOP;
+}
+
 void
 applet_calendar_item_set_festival (AppletCalendarItem *item,
                                    const gchar        *festival)
@@ -289,5 +305,8 @@ applet_calendar_item_set_festival (AppletCalendarItem *item,
                                            NULL);
         _add_actor (item, priv->festival_dot);
     }
-    cdos_tooltip_new (CLUTTER_ACTOR (item), festival);
+    clutter_actor_set_reactive (CLUTTER_ACTOR (item), TRUE);
+    g_object_set_data_full (G_OBJECT (item), "festival-details", g_strdup (festival), g_free);
+    g_signal_connect (item, "button-release-event", G_CALLBACK (show_festival_details),
+                      g_object_get_data (G_OBJECT (item), "festival-details"));
 }

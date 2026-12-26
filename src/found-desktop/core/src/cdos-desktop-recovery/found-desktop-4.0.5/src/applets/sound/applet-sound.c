@@ -912,6 +912,7 @@ add_device_controls (AppletSound *self, gboolean output)
     st_bin_set_child (ST_BIN (button), CLUTTER_ACTOR (icon));
     clutter_actor_set_x_align (CLUTTER_ACTOR (button), CLUTTER_ACTOR_ALIGN_END);
     clutter_actor_add_child (CLUTTER_ACTOR (container), CLUTTER_ACTOR (button));
+    clutter_actor_hide (CLUTTER_ACTOR (button));
 
     if (output)
     {
@@ -930,8 +931,6 @@ add_device_controls (AppletSound *self, gboolean output)
     if (self->sync_settings)
         g_settings_bind (self->sync_settings, output ? "output-sync-control" : "input-sync-control",
                          button, "checked", G_SETTINGS_BIND_DEFAULT);
-    else
-        clutter_actor_hide (CLUTTER_ACTOR (button));
 }
 
 static void

@@ -1,0 +1,54 @@
+/* Scope the light appearance to browser windows and their title bars. */
+window.nemo-window.background {
+    background: linear-gradient(145deg, #d6edf9, #f7e4ed 72%, #e6eff9);
+    color: #192c40;
+}
+
+window.nemo-window headerbar.nemo-window-headerbar {
+    background: linear-gradient(to right, #d1eafa, #e9e4f3);
+    color: #192c40;
+    border: none;
+    box-shadow: none;
+    padding: 4px 8px;
+}
+
+window.nemo-window .nemo-window-paned separator {
+    background-color: transparent;
+    min-width: 1px;
+}
+
+window.nemo-window .sidebar,
+window.nemo-window .sidebar .view {
+    background-color: transparent;
+    color: #25394d;
+}
+
+window.nemo-window .sidebar .view:selected {
+    background-color: #effaff;
+    color: #17324b;
+}
+
+window.nemo-window .view,
+window.nemo-window notebook > stack {
+    background-color: #f8fbfe;
+    color: #192c40;
+}
+
+window.nemo-window widget.view {
+    background-image: linear-gradient(145deg, #f1fbff, #fff9fc);
+}
+
+window.nemo-window .view:selected {
+    background-color: #d7ebfa;
+    color: #17324b;
+}
+
+window.nemo-window notebook > header {
+    background-color: #deedf8;
+    border: none;
+}
+
+window.nemo-window notebook > header tab:checked {
+    background-color: #f8fbfe;
+    border-radius: 9px 9px 0 0;
+}

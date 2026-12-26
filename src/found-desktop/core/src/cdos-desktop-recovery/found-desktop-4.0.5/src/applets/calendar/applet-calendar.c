@@ -7,7 +7,6 @@
 
 #include "applet-calendar.h"
 #include "applet-calendar-item.h"
-#include "applet-calendar-rest.h"
 
 #define CALENDAR_PARAM_COMMON (G_PARAM_STATIC_NAME | G_PARAM_STATIC_NICK | G_PARAM_STATIC_BLURB)
 #define CALENDAR_PARAM_READWRITE (G_PARAM_READWRITE | CALENDAR_PARAM_COMMON)
@@ -446,13 +445,28 @@ compute_lunar_and_festival (int year, int month, int day,
                             const gchar **out_lunar,
                             const gchar **out_festival)
 {
-    const gchar *lunar_month = NULL;
     const gchar *lunar_day = NULL;
-    const gchar *festival = NULL;
-    int is_chuyi = cdos_sun_to_lunar (year, month, day, NULL,
-                                      &lunar_month, &lunar_day, &festival);
-    *out_lunar = is_chuyi ? lunar_month : lunar_day;
-    *out_festival = festival;
+    if (year > 1901 && year < 2100)
+        cdos_sun_to_lunar (year, month, day, NULL, NULL, &lunar_day, NULL);
+    *out_lunar = lunar_day ? lunar_day : "";
+
+    /* Article 112 and the official 2026–2027 public-sector schedules. */
+    *out_festival = NULL;
+    if (month == 1 && day == 1)
+        *out_festival = _("Tết Dương lịch · New Year's Day");
+    else if (month == 4 && day == 30)
+        *out_festival = _("Ngày Giải phóng miền Nam · Reunification Day");
+    else if (month == 5 && day == 1)
+        *out_festival = _("Ngày Quốc tế Lao động · Labour Day");
+    else if (month == 9 && day == 2)
+        *out_festival = _("Quốc khánh Việt Nam · Vietnam National Day");
+    else if ((year == 2026 && month == 2 && day >= 16 && day <= 20) ||
+             (year == 2027 && month == 2 && day >= 4 && day <= 10))
+        *out_festival = _("Tết Nguyên đán · Public-sector holiday schedule");
+    else if (month == 4 && ((year == 2026 && day == 26) || (year == 2027 && day == 16)))
+        *out_festival = _("Giỗ Tổ Hùng Vương · 10/3 âm lịch");
+    else if (month == 9 && ((year == 2026 && day == 1) || (year == 2027 && day == 3)))
+        *out_festival = _("Nghỉ Quốc khánh · Public-sector holiday schedule");
 }
 
 static void
@@ -816,16 +830,6 @@ set_date (AppletCalendar *calendar, GDateTime *date, gboolean isForceLoad, GTime
 }
 
 static void
-on_holidays_updated (AppletCalendarRest *rest G_GNUC_UNUSED, gpointer user_data)
-{
-    AppletCalendar *calendar = APPLET_CALENDAR (user_data);
-    if (calendar->priv->view_type == VIEWTYPE_DAY)
-    {
-        update_day_view (calendar, TRUE, 0);
-    }
-}
-
-static void
 update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan changed)
 {
     // g_print("%s --> enter!\n", __func__);
@@ -842,15 +846,6 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
     int selected_month = priv->selected_month;
     GDateTime *nowDate = g_date_time_new_now_local ();
     g_autoptr(GDateTime) first_day = g_date_time_new_local (selected_year, selected_month, 1, 12, 0, 0);
-    AppletCalendarRest *rest_days = g_object_get_data (G_OBJECT (calendar), "calendar-rest-days");
-    if (!rest_days)
-    {
-        rest_days = g_object_new (APPLET_TYPE_CALENDAR_REST, NULL);
-        g_object_set_data_full (G_OBJECT (calendar), "calendar-rest-days", rest_days, g_object_unref);
-        g_signal_connect_object (rest_days, "holidays-updated",
-                                 G_CALLBACK (on_holidays_updated), calendar, 0);
-    }
-
     priv->view_type = VIEWTYPE_DAY;
 
     clutter_actor_destroy_all_children (CLUTTER_ACTOR (priv->main_box));
@@ -860,6 +855,9 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
     swipebox = priv->swipe_box[priv->view_type];
 
     _add_actor (priv->main_box, priv->swipe_box[priv->view_type]);
+    StWidget *legend = st_label_new (_("Top: Gregorian   Bottom: Lunar   ? Holiday"));
+    st_widget_set_style_class_name (legend, "calendar-legend");
+    _add_actor (priv->main_box, legend);
     clutter_actor_set_name (CLUTTER_ACTOR (swipebox), "calendar-table");
 
     GDateTime *selectedDate =
@@ -943,26 +941,15 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
                     const gchar *festival = priv->festival_day[row - 1][col - offsetCols];
                     g_autoptr(GDateTime) month_start = g_date_time_add_months (first_day, month_offset);
                     g_autoptr(GDateTime) date = g_date_time_add_days (month_start, day - 1);
-                    const gchar *online_holiday = applet_calendar_rest_get_holiday_name (rest_days, date);
-                    gint rest = applet_calendar_rest_is_rest_day (rest_days, date);
-
+                    gint rest = festival != NULL ? 1 : -1;
                     g_snprintf (buffer, sizeof (buffer), "%d", day);
-                    StWidget *daybtn = rest == -1 ?
-                        applet_calendar_item_new_with_label_day_and_lunar (buffer, day, lunar) :
-                        applet_calendar_item_new_with_label_day_and_lunar_and_rest (buffer, day, lunar, rest);
-                    if (online_holiday != NULL && festival != NULL &&
-                        g_strcmp0 (online_holiday, festival) != 0)
+                    StWidget *daybtn = applet_calendar_item_new_with_label_day_and_lunar (buffer, day, lunar);
+                    if (festival != NULL)
                     {
-                        g_autofree gchar *combined = g_strdup_printf ("%s • %s", online_holiday, festival);
-                        applet_calendar_item_set_festival (APPLET_CALENDAR_ITEM (daybtn), combined);
-                    }
-                    else if (online_holiday != NULL)
-                    {
-                        applet_calendar_item_set_festival (APPLET_CALENDAR_ITEM (daybtn), online_holiday);
-                    }
-                    else if (festival != NULL)
-                    {
-                        applet_calendar_item_set_festival (APPLET_CALENDAR_ITEM (daybtn), festival);
+                        g_autofree gchar *solar_date = g_date_time_format (date, "%d/%m/%Y");
+                        g_autofree gchar *details = g_strdup_printf (_("%s\nGregorian: %s ? Lunar day: %s"),
+                                                                      festival, solar_date, lunar);
+                        applet_calendar_item_set_festival (APPLET_CALENDAR_ITEM (daybtn), details);
                     }
 
                     st_widget_add_style_class_name (ST_WIDGET (daybtn), "calendar-day-base");
