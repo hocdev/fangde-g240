@@ -35,7 +35,7 @@ Comment=This is a test for Nemo actions.  Action will be applied to %N
 # What to run.  Enclose in < > to run an executable that resides in the actions folder.
 # **** REQUIRED ****
 #Exec=gedit %F
-Exec=<myaction.py -r -g %P %F %U>
+Exec=<myaction -r -g %P %F %U>
 
 # Icon name to use in the menu - must be a theme icon name
 Icon-Name=folder

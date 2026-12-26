@@ -1,9 +1,9 @@
 Package: found-backgrounds
 Version: 4.0.2-m3+1vos5
-Architecture: all
+Architecture: amd64
 Section: x11
 Priority: optional
 Installed-Size: 0
 Maintainer: OS Support Team <os_support@hocdev.com>
-Depends: found-gsettings-schemas, python3, python3-gi, gir1.2-glib-2.0, libglib2.0-bin, dconf-gsettings-backend | gsettings-backend
+Depends: found-gsettings-schemas, libglib2.0-0, libstdc++6, libglib2.0-bin, dconf-gsettings-backend | gsettings-backend
 Description: Found desktop wallpapers and automatic light and dark backgrounds

@@ -10,6 +10,7 @@ mkdir -p "$work/source"
 cp -a "$sources/mutter-3.36.9/." "$work/source/"
 cp -a "$sources/../graphics-source/cogl" "$work/source/cogl"
 cp -a "$sources/../graphics-source/clutter" "$work/source/clutter"
+cp "$sources/../graphics-source/src/backends/native/gen-default-modes.cpp" "$work/source/src/backends/native/"
 
 target=src/libmutter-6.so.0.0.0
 meson setup "$work/build" "$work/source" --prefix=/usr --libdir=lib/x86_64-linux-gnu \

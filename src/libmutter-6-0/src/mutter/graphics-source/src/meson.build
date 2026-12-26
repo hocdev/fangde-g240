@@ -745,7 +745,10 @@ endif
 if have_native_backend
   cvt = find_program('cvt')
 
-  gen_default_modes = find_program('backends/native/gen-default-modes.py')
+  add_languages('cpp', native: true)
+  gen_default_modes = executable('gen-default-modes',
+    'backends/native/gen-default-modes.cpp', native: true,
+    override_options: ['cpp_std=c++17'], install: false)
   default_modes_h = custom_target('meta-default-modes',
     output: 'meta-default-modes.h',
     command: [gen_default_modes, '@OUTPUT@']

@@ -38,6 +38,9 @@ build_pkg_archive() (
   rm -rf -- "$stage/src" "$stage/taskbar"
 
   case "$name" in
+    found-backgrounds)
+      build_cpp "$stage/usr/libexec/found-backgrounds" "$src_dir/src/found-backgrounds.cpp" gio-2.0
+      ;;
     libmutter-6-0)
       bash "$src_dir/src/mutter/build.sh" "$stage/usr/lib/x86_64-linux-gnu/mutter-6"
       ;;
@@ -94,6 +97,7 @@ build_pkg_archive() (
       bash "$src_dir/src/build.sh" "$stage/usr/lib/x86_64-linux-gnu/libnemo-extension.so.1.4.0"
       ;;
     nemo)
+      build_cpp "$stage/usr/share/nemo/actions/myaction" "$src_dir/src/myaction.cpp"
       local nemo_libdir="$stage/usr/lib/x86_64-linux-gnu"
       bash "$src_dir/src/dialogs/build.sh" "$stage/usr/bin" "$found_gtk_libdir" \
         nemo nemo-desktop nemo-open-with nemo-connect-server
@@ -104,12 +108,25 @@ build_pkg_archive() (
       build_c_executable "$src_dir/src/nemo-convert-metadata.c" \
         "$nemo_libdir/nemo/nemo-convert-metadata" gio-2.0 libxml-2.0
       ;;
+    found-tools)
+      local tool
+      local -a deps
+      for tool in accounts-manager json-makepot launcher-editor locale menu-editor \
+                  monitors-switcher screensaver-manager user-face; do
+        deps=(gtk+-3.0)
+        case "$tool" in
+          accounts-manager|user-face) deps+=(accountsservice) ;;
+          json-makepot) deps+=(json-glib-1.0) ;;
+          launcher-editor) deps+=(gio-unix-2.0) ;;
+          menu-editor) deps+=(libgnome-menu-3.0 libxml-2.0) ;;
+          screensaver-manager|monitors-switcher) deps+=(libxml-2.0) ;;
+        esac
+        build_cpp "$stage/usr/bin/found-$tool" "$src_dir/src/found-$tool.cpp" "${deps[@]}"
+      done
+      ;;
     found-desktop)
-      local -a desktop_cxxflags=(-std=c++17 -O2 -Wall -Wextra -fstack-protector-strong -D_FORTIFY_SOURCE=2)
-      g++ "${desktop_cxxflags[@]}" "$src_dir/src/cdos-launcher.cpp" \
-        -o "$stage/usr/bin/cdos-launcher" $(pkg-config --cflags --libs gtk+-3.0)
-      g++ "${desktop_cxxflags[@]}" "$src_dir/src/found-systray-manager.cpp" \
-        -o "$stage/usr/bin/found-systray-manager" $(pkg-config --cflags --libs gtk+-3.0 json-glib-1.0)
+      build_cpp "$stage/usr/bin/cdos-launcher" "$src_dir/src/cdos-launcher.cpp" gtk+-3.0
+      build_cpp "$stage/usr/bin/found-systray-manager" "$src_dir/src/found-systray-manager.cpp" gtk+-3.0 json-glib-1.0
       build_c_executable "$src_dir/src/apt-tools-clear.c" "$stage/usr/bin/apt-tools-clear" glib-2.0
       build_c_executable "$src_dir/src/apt-tools-remove.c" "$stage/usr/bin/apt-tools-remove" gio-unix-2.0 gtk+-3.0
       build_c_executable "$src_dir/src/found-desktop-settings.c" "$stage/usr/bin/found-desktop-settings" gio-2.0
@@ -152,6 +169,8 @@ build_pkg_archive() (
       ;;
     vos-appstore)
       local app="$stage/usr/share/vos-appstore"
+      build_cpp "$app/vos-package-action" "$src_dir/src/vos-package-action.cpp"
+      build_cpp "$stage/usr/libexec/vos-install-shortcut" "$src_dir/src/install-shortcut.cpp"
       ln -sfn cdos-appstore.png "$stage/usr/share/pixmaps/vos-appstore.png"
       sh "$src_dir/src/build-qt.sh" "$app/vos-all-apps"
       chmod 0755 "$app/vos-all-apps" "$app/vos-package-action" "$app/vos-appstore.sh"
@@ -184,7 +203,7 @@ build_pkg_archive() (
     find "$stage/etc/skel/Desktop" -type f \( -name '*.sh' -o -name '*.desktop' \) -exec chmod 0755 {} +
   fi
 
-  finalize_stage_binaries "$stage"
+  "$dep_stage/finalize-stage" "$stage"
 
   local installed_kb
   installed_kb="$(compute_installed_size "$stage")"
@@ -206,6 +225,9 @@ build_pkg_archive() (
 )
 
 # 1. Stage-1 base libraries required by downstream packages
+dep_stage=$(mktemp -d)
+trap 'rm -rf -- "$dep_stage"' EXIT
+build_cpp "$dep_stage/finalize-stage" "$SRC_ROOT/finalize-stage.cpp"
 mutter_deb="libmutter-6-0_3.36.11-m38+1vos5_amd64.deb"
 found_desktop_lib_deb="libfound-desktop-4_4.0.10-m1+2vos5_amd64.deb"
 found_gtk_deb="libfound-gtk3_4.0.0-m3+1vos5_amd64.deb"
@@ -214,8 +236,6 @@ build_pkg_archive "libmutter-6-0" "$mutter_deb"
 build_pkg_archive "libfound-desktop-4" "$found_desktop_lib_deb"
 build_pkg_archive "libfound-gtk3" "$found_gtk_deb"
 
-dep_stage=$(mktemp -d)
-trap 'rm -rf -- "$dep_stage"' EXIT
 dpkg-deb -x "$OUT_DIR/$mutter_deb" "$dep_stage"
 mutter_libdir="$dep_stage/usr/lib/x86_64-linux-gnu"
 dpkg-deb -x "$OUT_DIR/$found_desktop_lib_deb" "$dep_stage/found-desktop-dep"
@@ -242,7 +262,7 @@ readonly -a PACKAGES=(
   "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
   "vos-appstore:vos-appstore_1.0.1-m50+1vos22_amd64.deb"
   "found-themes:found-themes_4.0.6-m4+1vos5_all.deb"
-  "found-backgrounds:found-backgrounds_4.0.2-m3+1vos5_all.deb"
+  "found-backgrounds:found-backgrounds_4.0.2-m3+1vos5_amd64.deb"
   "found-icon-theme:found-icon-theme_4.0.6-m10+1vos5_all.deb"
 )
 for entry in "${PACKAGES[@]}"; do

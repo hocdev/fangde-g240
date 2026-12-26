@@ -119,6 +119,10 @@ jobs:
 
               bash src/build.sh custom-debs
               chmod 644 custom-debs/*.deb
+              for pkg in found-tools found-backgrounds found-desktop vos-appstore nemo; do
+                dpkg-deb -x custom-debs/"$pkg"_*.deb /tmp/vos-native-check
+              done
+              bash src/tests/check-native-tools.sh /tmp/vos-native-check
 
               # Only in this disposable build container, never in the live filesystem.
               dpkg-deb -x custom-debs/found-desktop-common_*.deb /tmp/vos-pam-check

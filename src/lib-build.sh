@@ -79,48 +79,18 @@ prune_unused_locales() {
   rmdir --ignore-fail-on-non-empty "$locale_dir" 2>/dev/null || true
 }
 
-# Mark ELF executables and scripts executable, and strip debug/unneeded symbols
-# from all ELF executables and shared libraries (--strip-unneeded preserves .dynsym).
-finalize_stage_binaries() {
-  local stage="$1"
-  python3 - "$stage" <<'PY'
-import os
-import subprocess
-import sys
-
-stage = sys.argv[1]
-debian_dir = os.path.join(stage, "DEBIAN")
-elf_paths = []
-
-for root, _, files in os.walk(stage):
-    if root == debian_dir or root.startswith(debian_dir + os.sep):
-        continue
-    for name in files:
-        path = os.path.join(root, name)
-        if os.path.islink(path):
-            continue
-        try:
-            with open(path, "rb") as f:
-                magic = f.read(4)
-        except OSError:
-            continue
-        if magic == b"\x7fELF":
-            elf_paths.append(path)
-            if not (name.endswith(".so") or ".so." in name):
-                os.chmod(path, 0o755)
-        elif magic.startswith(b"#!"):
-            os.chmod(path, 0o755)
-
-if elf_paths:
-    # Strip in batches; ignore non-strippable or already-stripped ELF files gracefully.
-    batch_size = 64
-    for i in range(0, len(elf_paths), batch_size):
-        batch = elf_paths[i:i + batch_size]
-        res = subprocess.run(["strip", "--strip-unneeded", "--", *batch], stderr=subprocess.DEVNULL)
-        if res.returncode != 0:
-            for p in batch:
-                subprocess.run(["strip", "--strip-unneeded", "--", p], stderr=subprocess.DEVNULL)
-PY
+build_cpp() {
+  local output="$1" file="$2"
+  shift 2
+  mkdir -p "$(dirname "$output")"
+  local -a flags=()
+  if (( $# )); then
+    local deps
+    deps=$(pkg-config --cflags --libs "$@")
+    read -ra flags <<< "$deps"
+  fi
+  g++ -std=c++17 -O2 -Wall -Wextra -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
+    "$file" -o "$output" "${flags[@]}"
 }
 
 # Compute Installed-Size in KiB for DEBIAN/control.
