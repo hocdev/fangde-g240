@@ -346,6 +346,13 @@ jobs:
           sudo mkdir -p work/chroot/tmp/local-repo
           sudo cp -r custom-debs/* work/chroot/tmp/local-repo/
 
+          # Capture the guest distribution before VOS replaces os-release.
+          sudo chroot work/chroot /bin/sh -eu -c '
+            . /etc/os-release
+            printf "%s\n" "$ID" "$NAME" "$VERSION_ID"
+            dpkg --print-architecture
+          ' > "$RUNNER_TEMP/vos-base-info"
+
           sudo chroot work/chroot /bin/bash -euo pipefail -c "
             # Ngăn dịch vụ tự khởi chạy bên trong chroot theo chuẩn Debian live-build
             printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
@@ -483,7 +490,18 @@ jobs:
           set -euo pipefail
           sudo rm -rf work/iso work/grub-embed.cfg
           sudo mkdir -p work/iso/{live,isolinux,boot/grub,EFI/boot,.disk}
-          echo "VOS Desktop 5.0 G240" | sudo tee work/iso/.disk/info > /dev/null
+          # Debian media readers use .disk/info. libosinfo matches the Live volume ID.
+          mapfile -t base < "$RUNNER_TEMP/vos-base-info"
+          iso_label="VOS_5_0_G240"
+          if [[ ${base[0]} == debian ]]; then
+            release=$(cat work/chroot/etc/debian_version)
+            if [[ $release =~ ^([0-9]+)(\.[0-9]+)?(\.[0-9]+)?$ ]]; then
+              live_version="${BASH_REMATCH[1]}${BASH_REMATCH[2]:-.0}${BASH_REMATCH[3]:-.0}"
+              iso_label="d-live $live_version VO ${base[3]}"
+            fi
+          fi
+          printf '%s %s - VOS Desktop 5.0 G240 %s\n' "${base[1]}" "${base[2]}" "${base[3]}" \
+            | sudo tee work/iso/.disk/info
 
           sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
           (cd work/iso && sudo sh -c 'sha256sum live/filesystem.squashfs > sha256sum.txt')
@@ -625,7 +643,8 @@ jobs:
           sudo xorriso -as mkisofs \
             -iso-level 3 \
             -full-iso9660-filenames \
-            -volid "VOS_5_0_G240" \
+            -volid "$iso_label" \
+            -appid "VOS Desktop 5.0 G240" \
             -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin \
             -eltorito-boot isolinux/isolinux.bin \
             -no-emul-boot \
