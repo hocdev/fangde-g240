@@ -1,0 +1,30 @@
+#panel.light-panel {
+    background-color: rgba(206, 235, 255, 0.62);
+    border-radius: 0px;
+    color: #152638;
+}
+
+#panel.light-panel .applet-label,
+#panel.light-panel .applet-icon,
+#panel.light-panel StIcon {
+    color: #152638;
+}
+
+#panel.light-panel .applet-icon {
+    -vos-light-panel-icon: 1;
+}
+
+#panel.light-panel .applet-box:hover,
+#panel.light-panel .applet-box-systray:hover,
+#panel.light-panel .show-desktop-box:hover,
+#panel.light-panel .window-list-pinned-button:hover,
+#panel.light-panel .window-list-item-box-none:hover {
+    background-color: rgba(255, 255, 255, 0.48);
+    border-radius: 8px;
+}
+
+#panel.light-panel .applet-box:active,
+#panel.light-panel .applet-box-systray:active {
+    background-color: rgba(255, 255, 255, 0.68);
+    border-radius: 8px;
+}

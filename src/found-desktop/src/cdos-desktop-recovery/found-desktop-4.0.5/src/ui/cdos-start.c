@@ -435,6 +435,10 @@ cdos_load_theme (void)
             g_clear_error (&err);
         }
     }
+    g_autoptr(GFile) panel_css = g_file_new_for_path (CDOS_DATADIR "/light-panel.css");
+    if (!st_theme_load_stylesheet (theme, panel_css, NULL))
+        g_warning ("Could not load light-panel.css");
+
     st_theme_context_set_theme (context, theme);
 }
 
@@ -1028,6 +1032,16 @@ hide_panel_in_fullscreen (MetaDisplay *display, gpointer data)
 }
 
 static void
+update_panel_theme (GSettings *settings, const gchar *key, StWidget *panelbox)
+{
+    g_autofree gchar *theme = g_settings_get_string (settings, "gtk-theme");
+    if (g_str_equal (theme, "Found"))
+        st_widget_add_style_class_name (panelbox, "light-panel");
+    else
+        st_widget_remove_style_class_name (panelbox, "light-panel");
+}
+
+static void
 on_desktop_layout_changed (GSettings *settings,
                            GParamSpec *psepc,
                            gpointer data)
@@ -1164,6 +1178,11 @@ cdos_plugin_start (CdosGlobal *main_plugin_global)
     center_pointer_on_screen (layout_manager);
 
     StWidget *panelbox = cdos_layout_manager_get_panelbox (layout_manager);
+    GSettings *interface_settings = g_settings_new ("org.cdos.desktop.interface");
+    g_object_set_data_full (G_OBJECT (panelbox), "interface-settings", interface_settings, g_object_unref);
+    g_signal_connect_object (interface_settings, "changed::gtk-theme",
+                             G_CALLBACK (update_panel_theme), panelbox, 0);
+    update_panel_theme (interface_settings, NULL, panelbox);
     clutter_actor_set_reactive ((ClutterActor *)panelbox, TRUE);
 
     ClutterInputMethod *input_method = cdos_input_method_new ();

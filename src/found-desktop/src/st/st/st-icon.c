@@ -26,6 +26,7 @@
  * a stylesheet.
  */
 
+#include <string.h>
 #include "st-enum-types.h"
 #include "st-icon.h"
 #include "st-texture-cache.h"
@@ -422,7 +423,24 @@ st_icon_update (StIcon *icon)
 
   cache = st_texture_cache_get_default ();
 
-  if (priv->gicon != NULL)
+  /* Only panel applets opt in. Keep the original GIcon for theme changes. */
+  const char *name = st_icon_get_icon_name (icon);
+  double light_panel = 0;
+  if (name && g_str_has_prefix (name, "found-") && !strchr (name, '/') &&
+      st_theme_node_lookup_double (theme_node, "-vos-light-panel-icon", FALSE, &light_panel) &&
+      light_panel > 0)
+    {
+      g_autofree gchar *path = g_strconcat ("/usr/share/found-desktop/light-panel/", name, ".svg", NULL);
+      if (g_file_test (path, G_FILE_TEST_IS_REGULAR))
+        {
+          g_autoptr(GFile) file = g_file_new_for_path (path);
+          g_autoptr(GIcon) variant = g_file_icon_new (file);
+          priv->pending_texture = st_texture_cache_load_gicon (cache, theme_node, variant,
+                                                               priv->icon_size, paint_scale, resource_scale);
+        }
+    }
+
+  if (priv->pending_texture == NULL && priv->gicon != NULL)
     priv->pending_texture = st_texture_cache_load_gicon (cache,
                                                          theme_node,
                                                          priv->gicon,

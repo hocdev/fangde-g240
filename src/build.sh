@@ -105,6 +105,8 @@ build_pkg_archive() (
         "$nemo_libdir/nemo/nemo-convert-metadata" gio-2.0 libxml-2.0
       ;;
     found-desktop)
+      local panel_dir="$stage/usr/share/found-desktop/light-panel"
+      cp "$panel_dir/found-workspaces.svg" "$panel_dir/found-workspaces-hover.svg"
       build_c_executable "$src_dir/src/apt-tools-clear.c" "$stage/usr/bin/apt-tools-clear" glib-2.0
       build_c_executable "$src_dir/src/apt-tools-remove.c" "$stage/usr/bin/apt-tools-remove" gio-unix-2.0 gtk+-3.0
       build_c_executable "$src_dir/src/found-desktop-settings.c" "$stage/usr/bin/found-desktop-settings" gio-2.0
