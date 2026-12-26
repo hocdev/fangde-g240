@@ -495,6 +495,14 @@ meta_window_actor_x11_queue_frame_drawn (MetaWindowActor *actor,
 }
 
 static gboolean
+should_round_window (MetaWindow *window)
+{
+  return meta_window_get_window_type (window) == META_WINDOW_NORMAL &&
+         !meta_window_is_fullscreen (window) &&
+         !window->maximized_horizontally && !window->maximized_vertically;
+}
+
+static gboolean
 has_shadow (MetaWindowActorX11 *actor_x11)
 {
   MetaWindow *window =
@@ -524,6 +532,16 @@ has_shadow (MetaWindowActorX11 *actor_x11)
    * the restriction about not putting a shadow around ARGB windows.
    */
   if (meta_window_get_frame (window))
+    return TRUE;
+
+  /*
+   * Rounded CSD windows have their client-side shadow clipped to frame_rect
+   * by round_window_mask(); draw a compositor shadow around the rounded shape
+   * instead once shape_region is available.
+   */
+  if (window->has_custom_frame_extents &&
+      should_round_window (window) &&
+      actor_x11->shape_region != NULL)
     return TRUE;
 
   /*
@@ -876,14 +894,6 @@ get_client_area_rect (MetaWindowActorX11    *actor_x11,
     }
 
   get_client_area_rect_from_texture (actor_x11, stex, client_area);
-}
-
-static gboolean
-should_round_window (MetaWindow *window)
-{
-  return meta_window_get_window_type (window) == META_WINDOW_NORMAL &&
-         !meta_window_is_fullscreen (window) &&
-         !window->maximized_horizontally && !window->maximized_vertically;
 }
 
 static void

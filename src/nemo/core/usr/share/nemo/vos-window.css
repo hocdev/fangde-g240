@@ -1,17 +1,12 @@
-/* Scope the light appearance to browser windows and their title bars. */
-window.nemo-window.background {
+/* Scope the light appearance strictly to file manager browser windows,
+ * excluding NemoDesktopWindow and all of its child widgets. */
+window.nemo-window:not(.nemo-desktop-window).background {
     background: linear-gradient(145deg, #d6edf9, #f7e4ed 72%, #e6eff9);
     color: #192c40;
 }
 
-/* The desktop window is also a Nemo window. Keep it transparent so the
- * compositor wallpaper remains visible behind desktop icons. */
-window.nemo-window.nemo-desktop-window.background {
-    background-color: transparent;
-    background-image: none;
-}
-
-window.nemo-window headerbar.nemo-window-headerbar {
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar,
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar:backdrop {
     background: linear-gradient(to right, #d1eafa, #e9e4f3);
     color: #192c40;
     border: none;
@@ -19,43 +14,81 @@ window.nemo-window headerbar.nemo-window-headerbar {
     padding: 4px 8px;
 }
 
-window.nemo-window .nemo-window-paned separator {
-    background-color: transparent;
+window.nemo-window:not(.nemo-desktop-window) .nemo-window-paned > separator,
+window.nemo-window:not(.nemo-desktop-window) .nemo-window-paned > separator:backdrop {
+    background-image: none;
+    background-color: rgba(25, 44, 64, 0.08);
     min-width: 1px;
 }
 
-window.nemo-window .sidebar,
-window.nemo-window .sidebar .view {
+window.nemo-window:not(.nemo-desktop-window) .nemo-places-sidebar {
+    padding: 8px 10px 10px 8px;
+    border: none;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .sidebar,
+window.nemo-window:not(.nemo-desktop-window) .sidebar:backdrop,
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view,
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view:backdrop {
     background-color: transparent;
+    background-image: none;
     color: #25394d;
 }
 
-window.nemo-window .sidebar .view:selected {
-    background-color: #effaff;
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view:hover {
+    background-color: rgba(255, 255, 255, 0.45);
     color: #17324b;
 }
 
-window.nemo-window .view,
-window.nemo-window notebook > stack {
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view:selected,
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view:selected:backdrop {
+    background-color: rgba(255, 255, 255, 0.78);
+    color: #17324b;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image,
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:backdrop {
+    color: #2f7ae5;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:selected,
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:selected:backdrop {
+    color: #1d6fd6;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .view,
+window.nemo-window:not(.nemo-desktop-window) notebook > stack {
     background-color: #f8fbfe;
     color: #192c40;
 }
 
-window.nemo-window widget.view {
+window.nemo-window:not(.nemo-desktop-window) widget.view {
     background-image: linear-gradient(145deg, #f1fbff, #fff9fc);
 }
 
-window.nemo-window .view:selected {
+window.nemo-window:not(.nemo-desktop-window) .view:selected {
     background-color: #d7ebfa;
     color: #17324b;
 }
 
-window.nemo-window notebook > header {
+window.nemo-window:not(.nemo-desktop-window) .nemo-content-hpaned {
+    background-color: #f8fbfe;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .statusbar {
+    background-color: #f8fbfe;
+    background-image: none;
+    color: #4a6075;
+    border-top: 1px solid rgba(25, 44, 64, 0.08);
+    padding: 2px 8px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) notebook > header {
     background-color: #deedf8;
     border: none;
 }
 
-window.nemo-window notebook > header tab:checked {
+window.nemo-window:not(.nemo-desktop-window) notebook > header tab:checked {
     background-color: #f8fbfe;
     border-radius: 9px 9px 0 0;
 }

@@ -634,6 +634,20 @@ nemo_window_constructed (GObject *self)
 	G_OBJECT_CLASS (nemo_window_parent_class)->constructed (self);
 	gtk_window_set_application (GTK_WINDOW (window), GTK_APPLICATION (application));
 
+	if (!window->details->disable_chrome) {
+		static gboolean vos_css_installed;
+		g_autofree gchar *theme_name = NULL;
+		g_object_get (gtk_widget_get_settings (GTK_WIDGET (window)), "gtk-theme-name", &theme_name, NULL);
+		if (!vos_css_installed && g_strcmp0 (theme_name, "Found") == 0) {
+			g_autoptr(GtkCssProvider) css = gtk_css_provider_new ();
+			if (gtk_css_provider_load_from_path (css, "/usr/share/nemo/vos-window.css", NULL)) {
+				gtk_style_context_add_provider_for_screen (gtk_widget_get_screen (GTK_WIDGET (window)),
+					GTK_STYLE_PROVIDER (css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 3);
+				vos_css_installed = TRUE;
+			}
+		}
+	}
+
 	/* disable automatic menubar handling, since we show our regular
 	 * menubar together with the app menu.
 	 */
@@ -2065,17 +2079,6 @@ nemo_window_init (NemoWindow *window)
 	 * without affecting other GTK+ applications.
 	 */
 	gtk_style_context_add_class (gtk_widget_get_style_context (GTK_WIDGET (window)), "nemo-window");
-	static gboolean vos_css_installed;
-	g_autofree gchar *theme_name = NULL;
-	g_object_get (gtk_widget_get_settings (GTK_WIDGET (window)), "gtk-theme-name", &theme_name, NULL);
-	if (!vos_css_installed && g_strcmp0 (theme_name, "Found") == 0) {
-		g_autoptr(GtkCssProvider) css = gtk_css_provider_new ();
-		if (gtk_css_provider_load_from_path (css, "/usr/share/nemo/vos-window.css", NULL)) {
-			gtk_style_context_add_provider_for_screen (gtk_widget_get_screen (GTK_WIDGET (window)),
-				GTK_STYLE_PROVIDER (css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 3);
-			vos_css_installed = TRUE;
-		}
-	}
 
 	window_group = gtk_window_group_new ();
 	gtk_window_group_add_window (window_group, GTK_WINDOW (window));
