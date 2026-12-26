@@ -2445,9 +2445,6 @@ nemo_icon_canvas_item_set_user_data (NemoIconCanvasItem *item,
 
     uri = nemo_file_get_uri (file);
     activation_uri = nemo_file_get_activation_uri (file);
-    if (nemo_file_is_cdrom (file) && g_strcmp0 (uri, activation_uri) == 0) {
-        return;
-    }
 
     item->details->show_disk_size = TRUE;
     if (activation_uri == NULL || g_strcmp0 (uri, activation_uri) == 0) {
