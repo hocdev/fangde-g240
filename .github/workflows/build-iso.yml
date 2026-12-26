@@ -465,6 +465,10 @@ jobs:
             grep -Fxq '@include common-account' "/etc/pam.d/$service"
           done
           test -s /etc/vos/info
+          # desktop-base owns .face. Preserve its copy across Debian upgrades.
+          dpkg-divert --local --rename --divert /usr/share/vos/faces/debian-default.png --add /etc/skel/.face
+          install -m 0644 /usr/share/vos/faces/default.png /etc/skel/.face
+          cmp /usr/share/vos/faces/default.png /etc/skel/.face
           test -s /usr/share/keyrings/vos-store.gpg
           test -s /usr/share/pixmaps/install-vos.png
           test -s /usr/share/vos-fontmanager/main.py
