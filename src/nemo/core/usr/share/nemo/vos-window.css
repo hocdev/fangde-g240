@@ -14,8 +14,88 @@ window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar:bac
     color: #1b2c3d;
     border: none;
     box-shadow: none;
-    min-height: 36px;
-    padding: 4px 10px 2px 10px;
+    min-height: 44px;
+    padding: 0 8px 0 0;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-header-left-box {
+    padding: 0 8px 0 14px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-header-tab-bar {
+    padding: 0 12px 0 0;
+    margin: 0;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-header-tab {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    min-width: 132px;
+    margin: 8px 2px 0 0;
+    padding: 0 8px 0 12px;
+    border-radius: 12px 12px 0 0;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-header-tab:not(.vos-header-tab-active):hover {
+    background-color: rgba(255, 255, 255, 0.38);
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-header-tab-button {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    outline-style: none;
+    padding: 4px 4px;
+    color: #56687a;
+    font-weight: 500;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-header-tab-active .vos-header-tab-button {
+    color: #142638;
+    font-weight: 600;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-header-tab-close {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    outline-style: none;
+    border-radius: 999px;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0 4px;
+    color: #56687a;
+    font-size: 13px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-header-tab-close:hover {
+    background-color: rgba(25, 44, 64, 0.12);
+    color: #142638;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-new-tab-button {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    outline-style: none;
+    border-radius: 8px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    margin: 8px 4px 4px 10px;
+    color: #3d5064;
+    font-size: 18px;
+    font-weight: 300;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .vos-new-tab-button:hover {
+    background-color: rgba(255, 255, 255, 0.50);
+    color: #142638;
 }
 
 window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .name-box label {
@@ -165,6 +245,7 @@ window.nemo-window:not(.nemo-desktop-window) .sidebar .view,
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view:backdrop {
     background-color: transparent;
     background-image: none;
+    outline-style: none;
     color: #24374a;
 }
 
@@ -230,10 +311,12 @@ window.nemo-window:not(.nemo-desktop-window) notebook > stack {
     background-color: rgba(255, 255, 255, 0.68);
     background-image: none;
     border: none;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
 }
 
-window.nemo-window:not(.nemo-desktop-window) notebook > stack:first-child {
-    border-top-left-radius: 14px;
+window.nemo-window.vos-first-tab-active:not(.nemo-desktop-window) notebook > stack {
+    border-top-left-radius: 0;
 }
 
 window.nemo-window:not(.nemo-desktop-window) .view {
@@ -297,15 +380,17 @@ window.nemo-window:not(.nemo-desktop-window) notebook > header tab:backdrop.reor
     border: none;
     border-width: 0;
     box-shadow: none;
-    padding: 6px 14px;
-    margin: 0;
-    border-radius: 10px 10px 0 0;
+    min-width: 132px;
+    min-height: 28px;
+    padding: 5px 14px;
+    margin: 0 2px 0 0;
+    border-radius: 12px 12px 0 0;
 }
 
 window.nemo-window:not(.nemo-desktop-window) notebook > header tab:hover,
 window.nemo-window:not(.nemo-desktop-window) notebook > header.top > tabs > tab:hover,
 window.nemo-window:not(.nemo-desktop-window) notebook > header tab:hover.reorderable-page {
-    background-color: rgba(255, 255, 255, 0.45);
+    background-color: rgba(255, 255, 255, 0.42);
     border: none;
     border-width: 0;
     box-shadow: none;
@@ -325,7 +410,26 @@ window.nemo-window:not(.nemo-desktop-window) notebook > header tab:backdrop:chec
     border: none;
     border-width: 0;
     box-shadow: none;
-    border-radius: 10px 10px 0 0;
+    border-radius: 12px 12px 0 0;
+}
+
+window.nemo-window:not(.nemo-desktop-window) notebook > header .vos-new-tab-button {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    outline-style: none;
+    border-radius: 8px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 2px;
+    margin: 2px 6px 2px 4px;
+    color: #3d5064;
+}
+
+window.nemo-window:not(.nemo-desktop-window) notebook > header .vos-new-tab-button:hover {
+    background-color: rgba(255, 255, 255, 0.48);
+    color: #142638;
 }
 
 /* Subtle statusbar matching the translucent content card */

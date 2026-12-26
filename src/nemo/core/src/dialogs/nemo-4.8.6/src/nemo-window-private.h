@@ -87,6 +87,9 @@ struct NemoWindowDetails
 
         /* Toolbar holder */
         GtkWidget *toolbar_holder;
+        GtkWidget *header_left_box;
+        GtkWidget *header_tab_bar;
+        GtkWidget *content_grid;
 
         guint extensions_toolbar_merge_id;
         GtkActionGroup *extensions_toolbar_action_group;
@@ -158,6 +161,7 @@ void nemo_window_sync_allow_stop       (NemoWindow *window,
 void nemo_window_sync_title            (NemoWindow *window,
 					    NemoWindowSlot *slot);
 void nemo_window_sync_zoom_widgets     (NemoWindow *window);
+void nemo_window_sync_header_tabs      (NemoWindow *window);
 void nemo_window_sync_up_button        (NemoWindow *window);
 void nemo_window_sync_menu_bar         (NemoWindow *window);
 void nemo_window_sync_bookmark_action  (NemoWindow *window);

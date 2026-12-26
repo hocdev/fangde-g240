@@ -784,8 +784,9 @@ vos_mica_ensure_surface (gint target_w, gint target_h)
 		vos_mica_box_blur_rgba (buf, tmp, w, h, 7);
 	}
 
-	/* Pre-bake the frosted white veil (rgba 0.96, 0.98, 1.0, 0.56) into an
-	 * opaque RGB24 surface so per-frame painting is a single fast memcpy blit. */
+	/* Pre-bake the bright frosted white veil (0.65) into an opaque RGB24
+	 * surface so dark wallpaper areas stay luminous and per-frame painting
+	 * is a single fast memcpy blit. */
 	cairo_surface_t *small_surf = cairo_image_surface_create (CAIRO_FORMAT_RGB24, w, h);
 	guchar *dst = cairo_image_surface_get_data (small_surf);
 	int dst_stride = cairo_image_surface_get_stride (small_surf);
@@ -793,9 +794,9 @@ vos_mica_ensure_surface (gint target_w, gint target_h)
 		guint32 *drow = (guint32 *) (dst + (gsize) y * dst_stride);
 		const guchar *srow = buf + (gsize) y * w * 4;
 		for (int x = 0; x < w; x++) {
-			guint32 r = (guint32) (srow[x * 4 + 0] * 0.44 + 245.0 * 0.56);
-			guint32 g = (guint32) (srow[x * 4 + 1] * 0.44 + 250.0 * 0.56);
-			guint32 b = (guint32) (srow[x * 4 + 2] * 0.44 + 255.0 * 0.56);
+			guint32 r = (guint32) (srow[x * 4 + 0] * 0.35 + 248.0 * 0.65);
+			guint32 g = (guint32) (srow[x * 4 + 1] * 0.35 + 252.0 * 0.65);
+			guint32 b = (guint32) (srow[x * 4 + 2] * 0.35 + 255.0 * 0.65);
 			drow[x] = (r << 16) | (g << 8) | b;
 		}
 	}
@@ -888,6 +889,7 @@ vos_mica_draw_backdrop_cb (GtkWidget *widget,
 	cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
 	if (surf != NULL) {
 		cairo_set_source_surface (cr, surf, -(wx + tx - geo.x), -(wy + ty - geo.y));
+		cairo_pattern_set_extend (cairo_get_source (cr), CAIRO_EXTEND_PAD);
 		cairo_pattern_set_filter (cairo_get_source (cr), CAIRO_FILTER_FAST);
 		cairo_paint (cr);
 	} else {
@@ -961,6 +963,266 @@ vos_mica_configure_cb (GtkWidget         *widget,
 		st->redraw_source_id = g_timeout_add (48, vos_mica_deferred_redraw_cb, st);
 	}
 	return FALSE;
+}
+
+static void
+vos_header_sync_left_width (NemoWindow *window)
+{
+	gint grid_x = 0, holder_x = 0;
+	gint target_w = 0;
+
+	if (window->details->disable_chrome ||
+	    window->details->header_left_box == NULL ||
+	    window->details->toolbar_holder == NULL ||
+	    window->details->content_grid == NULL) {
+		return;
+	}
+
+	if (gtk_widget_get_realized (window->details->content_grid) &&
+	    gtk_widget_get_realized (window->details->toolbar_holder) &&
+	    gtk_widget_translate_coordinates (window->details->content_grid,
+	                                      GTK_WIDGET (window), 0, 0, &grid_x, NULL) &&
+	    gtk_widget_translate_coordinates (window->details->toolbar_holder,
+	                                      GTK_WIDGET (window), 0, 0, &holder_x, NULL) &&
+	    grid_x > holder_x + 80) {
+		target_w = grid_x - holder_x;
+	} else if (window->details->window_paned != NULL) {
+		gint pos = gtk_paned_get_position (GTK_PANED (window->details->window_paned));
+		if (pos > 80) {
+			target_w = pos + 1;
+		}
+	}
+
+	if (target_w > 0) {
+		gint cur_w = -1;
+		gtk_widget_get_size_request (window->details->header_left_box, &cur_w, NULL);
+		if (cur_w != target_w) {
+			gtk_widget_set_size_request (window->details->header_left_box, target_w, -1);
+		}
+	}
+}
+
+static void
+vos_window_paned_position_notify_cb (GObject    *obj,
+				     GParamSpec *pspec,
+				     gpointer    user_data)
+{
+	(void) obj;
+	(void) pspec;
+	vos_header_sync_left_width (NEMO_WINDOW (user_data));
+}
+
+static void
+vos_content_grid_size_allocate_cb (GtkWidget     *widget,
+				   GtkAllocation *allocation,
+				   gpointer       user_data)
+{
+	(void) widget;
+	(void) allocation;
+	vos_header_sync_left_width (NEMO_WINDOW (user_data));
+}
+
+static gboolean
+vos_tab_bar_draw_cb (GtkWidget *widget,
+		     cairo_t   *cr,
+		     gpointer   user_data)
+{
+	NemoWindow *window = NEMO_WINDOW (user_data);
+	GtkWidget *active_tab = NULL;
+	gint active_index = -1;
+	gint idx = 0;
+	GList *children, *l;
+
+	(void) window;
+	if (!vos_mica_is_found) {
+		return FALSE;
+	}
+
+	children = gtk_container_get_children (GTK_CONTAINER (widget));
+	for (l = children; l != NULL; l = l->next) {
+		GtkWidget *child = GTK_WIDGET (l->data);
+		if (gtk_style_context_has_class (gtk_widget_get_style_context (child), "vos-header-tab")) {
+			if (gtk_style_context_has_class (gtk_widget_get_style_context (child), "vos-header-tab-active")) {
+				active_tab = child;
+				active_index = idx;
+				break;
+			}
+			idx++;
+		}
+	}
+	g_list_free (children);
+
+	if (active_tab != NULL && gtk_widget_get_visible (active_tab)) {
+		gint tx = 0, ty = 0;
+		gint tw = gtk_widget_get_allocated_width (active_tab);
+		gint bar_h = gtk_widget_get_allocated_height (widget);
+		if (tw > 16 && bar_h > 16 &&
+		    gtk_widget_translate_coordinates (active_tab, widget, 0, 0, &tx, &ty)) {
+			double x0 = (double) tx;
+			double x1 = (double) (tx + tw);
+			double y0 = MAX (6.0, (double) ty);
+			double y1 = (double) bar_h;
+			double r_top = MIN (12.0, (y1 - y0) * 0.45);
+			double r_bot = MIN (10.0, (y1 - y0) * 0.40);
+
+			cairo_save (cr);
+			cairo_new_path (cr);
+			if (active_index > 0) {
+				cairo_move_to (cr, x0 - r_bot, y1);
+				cairo_arc_negative (cr, x0 - r_bot, y1 - r_bot, r_bot, 0.5 * M_PI, 0.0);
+			} else {
+				cairo_move_to (cr, x0, y1);
+			}
+			cairo_line_to (cr, x0, y0 + r_top);
+			cairo_arc (cr, x0 + r_top, y0 + r_top, r_top, M_PI, 1.5 * M_PI);
+			cairo_line_to (cr, x1 - r_top, y0);
+			cairo_arc (cr, x1 - r_top, y0 + r_top, r_top, 1.5 * M_PI, 2.0 * M_PI);
+			cairo_line_to (cr, x1, y1 - r_bot);
+			cairo_arc_negative (cr, x1 + r_bot, y1 - r_bot, r_bot, M_PI, 0.5 * M_PI);
+			cairo_close_path (cr);
+
+			cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 0.68);
+			cairo_fill (cr);
+			cairo_restore (cr);
+		}
+	}
+
+	return FALSE;
+}
+
+static void
+vos_header_tab_clicked_cb (GtkButton *button,
+			   gpointer   user_data)
+{
+	NemoWindow *window = NEMO_WINDOW (user_data);
+	gint page_num = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button), "vos-page-num"));
+
+	if (window->details->active_pane != NULL &&
+	    window->details->active_pane->notebook != NULL) {
+		gtk_notebook_set_current_page (GTK_NOTEBOOK (window->details->active_pane->notebook), page_num);
+		nemo_window_sync_header_tabs (window);
+	}
+}
+
+static void
+vos_header_tab_close_cb (GtkButton *button,
+			 gpointer   user_data)
+{
+	NemoWindow *window = NEMO_WINDOW (user_data);
+	NemoWindowSlot *slot = NEMO_WINDOW_SLOT (g_object_get_data (G_OBJECT (button), "vos-slot"));
+
+	if (slot != NULL && window->details->active_pane != NULL) {
+		nemo_window_pane_close_slot (window->details->active_pane, slot);
+		nemo_window_sync_header_tabs (window);
+	}
+}
+
+static void
+vos_header_new_tab_clicked_cb (GtkButton *button,
+			       gpointer   user_data)
+{
+	(void) button;
+	nemo_window_new_tab (NEMO_WINDOW (user_data));
+}
+
+void
+nemo_window_sync_header_tabs (NemoWindow *window)
+{
+	GtkNotebook *nb;
+	gint n_pages, current_page, i;
+	GList *children, *l;
+	GtkStyleContext *win_ctx;
+	GtkWidget *new_tab_btn, *plus_label;
+
+	g_return_if_fail (NEMO_IS_WINDOW (window));
+
+	if (window->details->disable_chrome ||
+	    window->details->header_tab_bar == NULL ||
+	    window->details->active_pane == NULL ||
+	    window->details->active_pane->notebook == NULL) {
+		return;
+	}
+
+	nb = GTK_NOTEBOOK (window->details->active_pane->notebook);
+	n_pages = gtk_notebook_get_n_pages (nb);
+	current_page = gtk_notebook_get_current_page (nb);
+	if (current_page < 0 && n_pages > 0) {
+		current_page = 0;
+	}
+
+	children = gtk_container_get_children (GTK_CONTAINER (window->details->header_tab_bar));
+	for (l = children; l != NULL; l = l->next) {
+		gtk_widget_destroy (GTK_WIDGET (l->data));
+	}
+	g_list_free (children);
+
+	for (i = 0; i < n_pages; i++) {
+		GtkWidget *page = gtk_notebook_get_nth_page (nb, i);
+		NemoWindowSlot *slot = NEMO_WINDOW_SLOT (page);
+		const char *title = (slot != NULL && slot->title != NULL && slot->title[0] != '\0')
+			? slot->title : _("Home");
+		GtkWidget *tab_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+		GtkWidget *tab_btn = gtk_button_new ();
+		GtkWidget *lbl = gtk_label_new (title);
+		GtkStyleContext *box_ctx = gtk_widget_get_style_context (tab_box);
+
+		gtk_style_context_add_class (box_ctx, "vos-header-tab");
+		if (i == current_page) {
+			gtk_style_context_add_class (box_ctx, "vos-header-tab-active");
+		}
+		gtk_widget_set_valign (tab_box, GTK_ALIGN_FILL);
+
+		gtk_button_set_relief (GTK_BUTTON (tab_btn), GTK_RELIEF_NONE);
+		gtk_button_set_focus_on_click (GTK_BUTTON (tab_btn), FALSE);
+		gtk_style_context_add_class (gtk_widget_get_style_context (tab_btn), "vos-header-tab-button");
+		gtk_label_set_ellipsize (GTK_LABEL (lbl), PANGO_ELLIPSIZE_END);
+		gtk_label_set_single_line_mode (GTK_LABEL (lbl), TRUE);
+		gtk_label_set_xalign (GTK_LABEL (lbl), 0.0f);
+		gtk_label_set_max_width_chars (GTK_LABEL (lbl), 16);
+		gtk_container_add (GTK_CONTAINER (tab_btn), lbl);
+		g_object_set_data (G_OBJECT (tab_btn), "vos-page-num", GINT_TO_POINTER (i));
+		g_signal_connect (tab_btn, "clicked",
+				  G_CALLBACK (vos_header_tab_clicked_cb), window);
+		gtk_box_pack_start (GTK_BOX (tab_box), tab_btn, TRUE, TRUE, 0);
+
+		if (n_pages > 1) {
+			GtkWidget *close_btn = gtk_button_new_with_label ("\303\227");
+			gtk_button_set_relief (GTK_BUTTON (close_btn), GTK_RELIEF_NONE);
+			gtk_button_set_focus_on_click (GTK_BUTTON (close_btn), FALSE);
+			gtk_widget_set_valign (close_btn, GTK_ALIGN_CENTER);
+			gtk_widget_set_tooltip_text (close_btn, _("Close tab"));
+			gtk_style_context_add_class (gtk_widget_get_style_context (close_btn), "vos-header-tab-close");
+			g_object_set_data (G_OBJECT (close_btn), "vos-slot", slot);
+			g_signal_connect (close_btn, "clicked",
+					  G_CALLBACK (vos_header_tab_close_cb), window);
+			gtk_box_pack_end (GTK_BOX (tab_box), close_btn, FALSE, FALSE, 0);
+		}
+
+		gtk_box_pack_start (GTK_BOX (window->details->header_tab_bar), tab_box, FALSE, FALSE, 0);
+	}
+
+	new_tab_btn = gtk_button_new ();
+	gtk_button_set_relief (GTK_BUTTON (new_tab_btn), GTK_RELIEF_NONE);
+	gtk_button_set_focus_on_click (GTK_BUTTON (new_tab_btn), FALSE);
+	gtk_widget_set_valign (new_tab_btn, GTK_ALIGN_CENTER);
+	gtk_widget_set_tooltip_text (new_tab_btn, _("New Tab"));
+	gtk_style_context_add_class (gtk_widget_get_style_context (new_tab_btn), "vos-new-tab-button");
+	plus_label = gtk_label_new ("+");
+	gtk_container_add (GTK_CONTAINER (new_tab_btn), plus_label);
+	g_signal_connect (new_tab_btn, "clicked",
+			  G_CALLBACK (vos_header_new_tab_clicked_cb), window);
+	gtk_box_pack_start (GTK_BOX (window->details->header_tab_bar), new_tab_btn, FALSE, FALSE, 0);
+
+	gtk_widget_show_all (window->details->header_tab_bar);
+
+	win_ctx = gtk_widget_get_style_context (GTK_WIDGET (window));
+	if (current_page == 0) {
+		gtk_style_context_add_class (win_ctx, "vos-first-tab-active");
+	} else {
+		gtk_style_context_remove_class (win_ctx, "vos-first-tab-active");
+	}
+
+	gtk_widget_queue_draw (window->details->header_tab_bar);
 }
 
 static void
@@ -1078,8 +1340,24 @@ nemo_window_constructed (GObject *self)
 
 	window->details->toolbar_holder = toolbar_holder;
 
+	window->details->header_left_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+	gtk_style_context_add_class (gtk_widget_get_style_context (window->details->header_left_box), "vos-header-left-box");
+	gtk_widget_set_valign (window->details->header_left_box, GTK_ALIGN_CENTER);
 	hbox = create_imagetext_hbox (_("File Manager"),"system-file-manager");
-	gtk_box_pack_start (GTK_BOX (window->details->toolbar_holder), hbox, FALSE, TRUE, 0);
+	gtk_box_pack_start (GTK_BOX (window->details->header_left_box), hbox, FALSE, FALSE, 0);
+	gtk_box_pack_start (GTK_BOX (window->details->toolbar_holder), window->details->header_left_box, FALSE, FALSE, 0);
+	gtk_widget_show_all (window->details->header_left_box);
+
+	if (!window->details->disable_chrome) {
+		window->details->header_tab_bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+		gtk_style_context_add_class (gtk_widget_get_style_context (window->details->header_tab_bar), "vos-header-tab-bar");
+		gtk_widget_set_valign (window->details->header_tab_bar, GTK_ALIGN_FILL);
+		gtk_widget_set_halign (window->details->header_tab_bar, GTK_ALIGN_START);
+		g_signal_connect (window->details->header_tab_bar, "draw",
+				  G_CALLBACK (vos_tab_bar_draw_cb), window);
+		gtk_box_pack_start (GTK_BOX (window->details->toolbar_holder), window->details->header_tab_bar, FALSE, FALSE, 0);
+		gtk_widget_show (window->details->header_tab_bar);
+	}
 
 	window->details->window_paned = window->details->disable_chrome
 		? gtk_paned_new (GTK_ORIENTATION_HORIZONTAL)
@@ -1094,13 +1372,20 @@ nemo_window_constructed (GObject *self)
 	if (!window->details->disable_chrome) {
 		g_signal_connect (window->details->window_paned, "draw",
 				  G_CALLBACK (vos_mica_draw_backdrop_cb), window);
+		g_signal_connect (window->details->window_paned, "notify::position",
+				  G_CALLBACK (vos_window_paned_position_notify_cb), window);
 	}
 
 	grid = gtk_grid_new ();
+	window->details->content_grid = grid;
 	gtk_orientable_set_orientation (GTK_ORIENTABLE (grid), GTK_ORIENTATION_VERTICAL);
 	gtk_widget_show (grid);
 	gtk_paned_pack2 (GTK_PANED (window->details->window_paned), grid,
 			 TRUE, FALSE);
+	if (!window->details->disable_chrome) {
+		g_signal_connect (grid, "size-allocate",
+				  G_CALLBACK (vos_content_grid_size_allocate_cb), window);
+	}
 
 	/* Statusbar is packed in the subclasses */
 
@@ -1552,6 +1837,8 @@ nemo_window_set_active_slot (NemoWindow *window, NemoWindowSlot *new_slot)
 		/* inform slot & view */
                 g_signal_emit_by_name (new_slot, "active");
 	}
+
+	nemo_window_sync_header_tabs (window);
 }
 
 static void

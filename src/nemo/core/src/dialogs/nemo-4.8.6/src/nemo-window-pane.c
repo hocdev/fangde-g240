@@ -1298,9 +1298,9 @@ nemo_window_pane_remove_slot_unsafe (NemoWindowPane *pane,
 					   G_CALLBACK (notebook_switch_page_cb),
 					   pane);
 
-	gtk_notebook_set_show_tabs (notebook,
-				    gtk_notebook_get_n_pages (notebook) > 1);
+	gtk_notebook_set_show_tabs (notebook, FALSE);
 	pane->slots = g_list_remove (pane->slots, slot);
+	nemo_window_sync_header_tabs (pane->window);
 }
 
 NemoWindowSlot *

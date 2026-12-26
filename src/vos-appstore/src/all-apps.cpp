@@ -1104,13 +1104,13 @@ private:
         img = img.convertToFormat(QImage::Format_ARGB32);
         for (int pass = 0; pass < 3; ++pass) boxBlurImage(img, 7);
 
-        /* Pre-bake bright frosted veil (rgba 245, 250, 255, 0.56) into RGB32 */
+        /* Pre-bake bright frosted veil (0.65) into RGB32 so dark wallpaper areas stay luminous */
         uchar *bits = img.bits();
         const int total = img.width() * img.height();
         for (int i = 0; i < total; ++i) {
-            bits[i * 4 + 0] = uchar(bits[i * 4 + 0] * 0.44 + 255.0 * 0.56); /* B */
-            bits[i * 4 + 1] = uchar(bits[i * 4 + 1] * 0.44 + 250.0 * 0.56); /* G */
-            bits[i * 4 + 2] = uchar(bits[i * 4 + 2] * 0.44 + 245.0 * 0.56); /* R */
+            bits[i * 4 + 0] = uchar(bits[i * 4 + 0] * 0.35 + 255.0 * 0.65); /* B */
+            bits[i * 4 + 1] = uchar(bits[i * 4 + 1] * 0.35 + 252.0 * 0.65); /* G */
+            bits[i * 4 + 2] = uchar(bits[i * 4 + 2] * 0.35 + 248.0 * 0.65); /* R */
             bits[i * 4 + 3] = 255;
         }
 
@@ -1147,8 +1147,10 @@ private:
         const QRect screenGeo = scr ? scr->geometry() : QRect(0, 0, 1280, 800);
         const QPixmap mica = ensureMicaBackdrop(screenGeo.size());
         if (!mica.isNull()) {
-            const QPoint offset = frameGeometry().topLeft() - screenGeo.topLeft();
-            painter.drawPixmap(-offset.x(), -offset.y(), mica);
+            const QPoint rawOffset = frameGeometry().topLeft() - screenGeo.topLeft();
+            const int ox = qBound(0, rawOffset.x(), qMax(0, mica.width() - width()));
+            const int oy = qBound(0, rawOffset.y(), qMax(0, mica.height() - height()));
+            painter.drawPixmap(-ox, -oy, mica);
         } else {
             painter.fillPath(border, QColor("#eef5fc"));
         }

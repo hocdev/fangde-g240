@@ -29,6 +29,7 @@
 #include "nemo-notebook.h"
 
 #include "nemo-window.h"
+#include "nemo-desktop-window.h"
 #include "nemo-window-manage-views.h"
 #include "nemo-window-private.h"
 #include "nemo-window-slot.h"
@@ -231,6 +232,18 @@ notebook_tab_shortcut_cb(NemoNotebook *notebook, GtkDirectionType direction, gpo
 }
 
 static void
+sync_tabs_visibility_and_close_buttons (GtkNotebook *gnotebook)
+{
+	GtkWidget *toplevel = gtk_widget_get_toplevel (GTK_WIDGET (gnotebook));
+
+	gtk_notebook_set_show_tabs (gnotebook, FALSE);
+
+	if (toplevel != NULL && NEMO_IS_WINDOW (toplevel) && !NEMO_IS_DESKTOP_WINDOW (toplevel)) {
+		nemo_window_sync_header_tabs (NEMO_WINDOW (toplevel));
+	}
+}
+
+static void
 nemo_notebook_init (NemoNotebook *notebook)
 {
 	gtk_notebook_set_scrollable (GTK_NOTEBOOK (notebook), TRUE);
@@ -313,6 +326,13 @@ nemo_notebook_sync_tab_label (NemoNotebook *notebook,
 		g_free (location_name);
 	} else {
 		gtk_widget_set_tooltip_text (gtk_widget_get_parent (label), NULL);
+	}
+
+	{
+		GtkWidget *toplevel = gtk_widget_get_toplevel (GTK_WIDGET (notebook));
+		if (toplevel != NULL && NEMO_IS_WINDOW (toplevel) && !NEMO_IS_DESKTOP_WINDOW (toplevel)) {
+			nemo_window_sync_header_tabs (NEMO_WINDOW (toplevel));
+		}
 	}
 }
 
@@ -402,8 +422,7 @@ nemo_notebook_insert_page (GtkNotebook *gnotebook,
 										     menu_label,
 										     position);
 
-	gtk_notebook_set_show_tabs (gnotebook,
-				    gtk_notebook_get_n_pages (gnotebook) > 1);
+	sync_tabs_visibility_and_close_buttons (gnotebook);
 	gtk_notebook_set_tab_reorderable (gnotebook, tab_widget, TRUE);
 	gtk_notebook_set_tab_detachable (gnotebook, tab_widget, TRUE);
 
@@ -431,8 +450,10 @@ nemo_notebook_add_tab (NemoNotebook *notebook,
 
 	gtk_container_child_set (GTK_CONTAINER (notebook),
 				 GTK_WIDGET (slot),
-				 "tab-expand", TRUE,
+				 "tab-expand", FALSE,
 				 NULL);
+
+	sync_tabs_visibility_and_close_buttons (gnotebook);
 
 	nemo_notebook_sync_tab_label (notebook, slot);
 	nemo_notebook_sync_loading (notebook, slot);
@@ -459,8 +480,7 @@ nemo_notebook_remove (GtkContainer *container,
 	GtkNotebook *gnotebook = GTK_NOTEBOOK (container);
 	GTK_CONTAINER_CLASS (nemo_notebook_parent_class)->remove (container, tab_widget);
 
-	gtk_notebook_set_show_tabs (gnotebook,
-				    gtk_notebook_get_n_pages (gnotebook) > 1);
+	sync_tabs_visibility_and_close_buttons (gnotebook);
 
 }
 

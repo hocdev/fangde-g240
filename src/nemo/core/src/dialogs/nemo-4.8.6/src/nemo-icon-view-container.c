@@ -1476,6 +1476,97 @@ icon_get_size (NemoIconContainer *container,
     }
 }
 
+static GdkPixbuf *
+vos_normalize_icon_visual_size (GdkPixbuf *pixbuf,
+				gint       target_px)
+{
+	gint w, h, rowstride, n_channels;
+	const guchar *pixels;
+	gint min_x, min_y, max_x, max_y;
+	gint vis_w, vis_h, vis_max;
+	gint desired_vis, new_w, new_h, off_x, off_y;
+	GdkPixbuf *cropped, *scaled, *canvas;
+
+	if (pixbuf == NULL || target_px < 24 || !gdk_pixbuf_get_has_alpha (pixbuf)) {
+		return pixbuf;
+	}
+
+	w = gdk_pixbuf_get_width (pixbuf);
+	h = gdk_pixbuf_get_height (pixbuf);
+	rowstride = gdk_pixbuf_get_rowstride (pixbuf);
+	n_channels = gdk_pixbuf_get_n_channels (pixbuf);
+	pixels = gdk_pixbuf_get_pixels (pixbuf);
+
+	if (w <= 0 || h <= 0 || n_channels < 4) {
+		return pixbuf;
+	}
+
+	min_x = w;
+	min_y = h;
+	max_x = -1;
+	max_y = -1;
+
+	for (gint y = 0; y < h; y++) {
+		const guchar *row = pixels + y * rowstride;
+		for (gint x = 0; x < w; x++) {
+			if (row[x * n_channels + 3] >= 20) {
+				if (x < min_x) min_x = x;
+				if (x > max_x) max_x = x;
+				if (y < min_y) min_y = y;
+				if (y > max_y) max_y = y;
+			}
+		}
+	}
+
+	if (max_x < min_x || max_y < min_y) {
+		return pixbuf;
+	}
+
+	vis_w = max_x - min_x + 1;
+	vis_h = max_y - min_y + 1;
+	vis_max = MAX (vis_w, vis_h);
+	desired_vis = (gint) (target_px * 0.90 + 0.5);
+
+	/* Only upscale icons that have noticeably more transparent margin than normal */
+	if (vis_max >= (gint) (target_px * 0.84) || vis_max <= 4) {
+		return pixbuf;
+	}
+
+	cropped = gdk_pixbuf_new_subpixbuf (pixbuf, min_x, min_y, vis_w, vis_h);
+	if (cropped == NULL) {
+		return pixbuf;
+	}
+
+	if (vis_w >= vis_h) {
+		new_w = desired_vis;
+		new_h = MAX (1, (gint) ((double) vis_h * desired_vis / vis_w + 0.5));
+	} else {
+		new_h = desired_vis;
+		new_w = MAX (1, (gint) ((double) vis_w * desired_vis / vis_h + 0.5));
+	}
+
+	scaled = gdk_pixbuf_scale_simple (cropped, new_w, new_h, GDK_INTERP_BILINEAR);
+	g_object_unref (cropped);
+	if (scaled == NULL) {
+		return pixbuf;
+	}
+
+	canvas = gdk_pixbuf_new (GDK_COLORSPACE_RGB, TRUE, 8, target_px, target_px);
+	if (canvas == NULL) {
+		g_object_unref (scaled);
+		return pixbuf;
+	}
+	gdk_pixbuf_fill (canvas, 0x00000000);
+
+	off_x = (target_px - new_w) / 2;
+	off_y = (target_px - new_h) / 2;
+	gdk_pixbuf_copy_area (scaled, 0, 0, new_w, new_h, canvas, off_x, off_y);
+	g_object_unref (scaled);
+	g_object_unref (pixbuf);
+
+	return canvas;
+}
+
 static void
 nemo_icon_view_container_update_icon (NemoIconContainer *container,
                                       NemoIcon          *icon,
@@ -1527,6 +1618,10 @@ nemo_icon_view_container_update_icon (NemoIconContainer *container,
 
         scale_factor = gtk_widget_get_scale_factor (GTK_WIDGET (container));
         pixbuf = nemo_icon_info_get_pixbuf_at_size (icon_info, icon_size * scale_factor);
+        if (!nemo_icon_container_get_is_desktop (container) &&
+            details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE) {
+            pixbuf = vos_normalize_icon_visual_size (pixbuf, (gint) (icon_size * scale_factor));
+        }
     } else {
         pixbuf = nemo_icon_info_get_pixbuf (icon_info);
     }
