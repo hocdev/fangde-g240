@@ -4,6 +4,13 @@ window.nemo-window.background {
     color: #192c40;
 }
 
+/* The desktop window is also a Nemo window. Keep it transparent so the
+ * compositor wallpaper remains visible behind desktop icons. */
+window.nemo-window.nemo-desktop-window.background {
+    background-color: transparent;
+    background-image: none;
+}
+
 window.nemo-window headerbar.nemo-window-headerbar {
     background: linear-gradient(to right, #d1eafa, #e9e4f3);
     color: #192c40;
