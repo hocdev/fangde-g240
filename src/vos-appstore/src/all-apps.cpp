@@ -9,6 +9,7 @@
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QIcon>
+#include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -27,10 +28,12 @@
 #include <QDialog>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QMoveEvent>
 #include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QResizeEvent>
+#include <QScreen>
 #include <QSettings>
 #include <QScrollBar>
 #include <QScrollArea>
@@ -168,11 +171,9 @@ public:
                const QModelIndex &index) const override
     {
         if (!(index.flags() & Qt::ItemIsSelectable)) {
-            painter->fillRect(option.rect, Qt::white);
             return;
         }
         painter->save();
-        painter->fillRect(option.rect, Qt::white);
         const QRect area = option.rect.adjusted(0, 0, -4, -1);
         const bool driver = index.data(Qt::UserRole + 8).toBool();
         const int separatorStyle = index.data(Qt::UserRole + 10).toInt();
@@ -301,18 +302,19 @@ public:
         const bool selected = option.state & QStyle::State_Selected;
         const auto row = option.rect;
         if (selected || (option.state & QStyle::State_MouseOver)) {
-            painter->setPen(Qt::NoPen);
-            painter->setBrush(selected ? QColor("#007aff") : QColor("#d0dce8"));
-            painter->drawRoundedRect(QRect(row.left(), row.center().y() - 16, row.width(), 32), 6, 6);
+            painter->setPen(selected ? QPen(QColor(25, 44, 64, 16), 1.0) : Qt::NoPen);
+            painter->setBrush(selected ? QColor(255, 255, 255, 235) : QColor(255, 255, 255, 128));
+            painter->drawRoundedRect(QRectF(row.left(), row.center().y() - 16, row.width(), 32), 16, 16);
         }
         const auto iconName = index.data(Qt::UserRole + 1).toString();
         if (!iconName.isEmpty()) {
-            const auto suffix = selected && iconName != "task_manager" ? "_sel" : "";
-            const QIcon icon(QStringLiteral(":/image/%1_icon%2.png").arg(iconName, QString::fromLatin1(suffix)));
+            const QIcon icon(QStringLiteral(":/image/%1_icon.png").arg(iconName));
             icon.paint(painter, QRect(row.left() + 12, row.center().y() - 9, 18, 18));
         }
-        painter->setFont(option.font);
-        painter->setPen(selected ? Qt::white : QColor("#333333"));
+        auto font = option.font;
+        if (selected) font.setWeight(QFont::DemiBold);
+        painter->setFont(font);
+        painter->setPen(selected ? QColor("#142638") : QColor("#24374a"));
         const auto textRect = row.adjusted(38, 0, -5, 0);
         painter->drawText(textRect, Qt::AlignVCenter,
             option.fontMetrics.elidedText(index.data().toString(), Qt::ElideRight, textRect.width()));
@@ -381,17 +383,19 @@ public:
         QFile originalStyle(":/qss/my.qss");
         originalStyle.open(QIODevice::ReadOnly);
         setStyleSheet(QString::fromUtf8(originalStyle.readAll()) + QStringLiteral(R"(
-            QWidget#store, QWidget#left_widget, QWidget#right_body_widget { background: transparent; }
-            QLabel#brand { font-size: 14px; font-weight: bold; padding: 5px 5px 9px; }
-            QLabel#sectionHeading { font-size: 18px; font-weight: bold; }
+            QWidget#store, QWidget#left_widget, QWidget#right_head_widget, QWidget#right_body_widget { background: transparent; }
+            QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: none; }
+            QLabel#brand { font-size: 14px; font-weight: bold; color: #18293a; padding: 5px 5px 9px; }
+            QLabel#sectionHeading { font-size: 18px; font-weight: bold; color: #18293a; }
             QListWidget#navigation { background: transparent; border: none; outline: none; }
-            QListWidget#catalogue { background: white; border: none; outline: none; }
-            QListWidget#catalogue::item { padding: 0; border: none; }
-            QListWidget#catalogue::item:selected { background: #e8f1ff; color: #16283f; }
-            QLineEdit, QComboBox { background: #f0f3f7; border: 1px solid #e2e8ef; border-radius: 7px; padding: 5px 8px; }
-            QLineEdit#search_lineEdit { background: #f2f2f2; border: none; border-radius: 6px; padding: 0 8px 0 6px; color: #333; }
-            QPushButton[storeAction="true"] { color: #007aff; background: #f0f0f0; border-radius: 8px; padding: 5px 8px; }
-            QPushButton[storeAction="true"]:hover { background: #e8f2ff; }
+            QListWidget#catalogue { background: transparent; border: none; outline: none; }
+            QListWidget#catalogue::item { padding: 0; border: none; background: transparent; }
+            QListWidget#catalogue::item:selected { background: rgba(31, 122, 224, 0.14); color: #16283f; }
+            QWidget#sercher_widget { background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(25, 44, 64, 0.10); border-radius: 8px; }
+            QLineEdit, QComboBox { background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(25, 44, 64, 0.10); border-radius: 7px; padding: 5px 8px; }
+            QLineEdit#search_lineEdit { background: transparent; border: none; border-radius: 6px; padding: 0 8px 0 6px; color: #1b2c3d; }
+            QPushButton[storeAction="true"] { color: #007aff; background: rgba(255, 255, 255, 0.72); border-radius: 8px; padding: 5px 8px; }
+            QPushButton[storeAction="true"]:hover { background: rgba(31, 122, 224, 0.14); }
             QPushButton[storeAction="true"]:disabled { color: #888; }
             QPushButton#menu_pushButton::menu-indicator { image: none; }
         )"));
@@ -493,7 +497,7 @@ public:
         pagesStack.addWidget(&detailPage);
         detailPage.setWidgetResizable(true);
         detailPage.setFrameShape(QFrame::NoFrame);
-        detailPage.setStyleSheet("QScrollArea { background: white; border: none; }");
+        detailPage.setStyleSheet("QScrollArea { background: transparent; border: none; }");
         detailPage.setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         layout = new QVBoxLayout(cataloguePage);
         layout->setContentsMargins(0, 0, 0, 0);
@@ -581,7 +585,7 @@ public:
         actionTitle->setFixedWidth(82);
         columns->addWidget(actionTitle);
         auto *columnBar = new QWidget;
-        columnBar->setStyleSheet("background: #f6f6f6;");
+        columnBar->setStyleSheet("background: rgba(25, 44, 64, 0.04); border-radius: 6px;");
         columnBar->setLayout(columns);
         columnBar->setFixedHeight(30);
         myLayout->addWidget(columnBar);
@@ -826,6 +830,11 @@ public:
     {
         apps.viewport()->removeEventFilter(this);
         navigationList.viewport()->removeEventFilter(this);
+        if (micaBgSettings) {
+            g_signal_handlers_disconnect_by_data(micaBgSettings, this);
+            g_object_unref(micaBgSettings);
+            micaBgSettings = nullptr;
+        }
         for (auto *child : findChildren<QObject *>()) QObject::disconnect(child, nullptr, this, nullptr);
     }
 
@@ -1007,6 +1016,121 @@ private:
         }
     }
 
+    static void boxBlurImage(QImage &img, int radius)
+    {
+        const int w = img.width();
+        const int h = img.height();
+        const int div = radius * 2 + 1;
+        QVector<uchar> tmp(w * h * 4);
+        uchar *bits = img.bits();
+
+        for (int y = 0; y < h; ++y) {
+            const int row = y * w * 4;
+            for (int c = 0; c < 4; ++c) {
+                int sum = 0;
+                for (int k = -radius; k <= radius; ++k)
+                    sum += bits[row + qBound(0, k, w - 1) * 4 + c];
+                for (int x = 0; x < w; ++x) {
+                    tmp[row + x * 4 + c] = uchar(sum / div);
+                    sum += bits[row + qBound(0, x + radius + 1, w - 1) * 4 + c]
+                         - bits[row + qBound(0, x - radius, w - 1) * 4 + c];
+                }
+            }
+        }
+        for (int x = 0; x < w; ++x) {
+            for (int c = 0; c < 4; ++c) {
+                int sum = 0;
+                for (int k = -radius; k <= radius; ++k)
+                    sum += tmp[(qBound(0, k, h - 1) * w + x) * 4 + c];
+                for (int y = 0; y < h; ++y) {
+                    bits[(y * w + x) * 4 + c] = uchar(sum / div);
+                    sum += tmp[(qBound(0, y + radius + 1, h - 1) * w + x) * 4 + c]
+                         - tmp[(qBound(0, y - radius, h - 1) * w + x) * 4 + c];
+                }
+            }
+        }
+    }
+
+    static void onWallpaperChanged(GSettings *, const char *, gpointer userData)
+    {
+        auto *self = static_cast<AllApps *>(userData);
+        if (self) {
+            self->micaPixmap = QPixmap();
+            self->QWidget::update();
+        }
+    }
+
+    QPixmap ensureMicaBackdrop(const QSize &screenSize)
+    {
+        if (!micaPixmap.isNull() && micaSize == screenSize)
+            return micaPixmap;
+
+        if (!micaBgSettings) {
+            if (GSettingsSchemaSource *src = g_settings_schema_source_get_default()) {
+                if (GSettingsSchema *schema = g_settings_schema_source_lookup(src, "org.cdos.desktop.background", TRUE)) {
+                    micaBgSettings = g_settings_new_full(schema, nullptr, nullptr);
+                    g_signal_connect(micaBgSettings, "changed::picture-uri", G_CALLBACK(onWallpaperChanged), this);
+                    g_settings_schema_unref(schema);
+                }
+            }
+        }
+
+        QString uri;
+        if (micaBgSettings) {
+            if (gchar *val = g_settings_get_string(micaBgSettings, "picture-uri")) {
+                uri = QString::fromUtf8(val);
+                g_free(val);
+            }
+        }
+        if (uri.isEmpty()) uri = QStringLiteral("/usr/share/backgrounds/found/default.svg");
+
+        QString path = uri;
+        if (path.startsWith(QStringLiteral("file://"))) {
+            if (gchar *local = g_filename_from_uri(uri.toUtf8().constData(), nullptr, nullptr)) {
+                path = QString::fromUtf8(local);
+                g_free(local);
+            }
+        }
+        if (!QFile::exists(path)) return {};
+
+        const int bw = 200;
+        const int bh = qMax(64, int(double(bw) * screenSize.height() / qMax(1, screenSize.width())));
+        QImageReader reader(path);
+        reader.setScaledSize(QSize(bw, bh));
+        QImage img = reader.read();
+        if (img.isNull()) img = QIcon(path).pixmap(bw, bh).toImage();
+        if (img.isNull()) return {};
+
+        img = img.convertToFormat(QImage::Format_ARGB32);
+        for (int pass = 0; pass < 3; ++pass) boxBlurImage(img, 7);
+
+        /* Pre-bake bright frosted veil (rgba 245, 250, 255, 0.56) into RGB32 */
+        uchar *bits = img.bits();
+        const int total = img.width() * img.height();
+        for (int i = 0; i < total; ++i) {
+            bits[i * 4 + 0] = uchar(bits[i * 4 + 0] * 0.44 + 255.0 * 0.56); /* B */
+            bits[i * 4 + 1] = uchar(bits[i * 4 + 1] * 0.44 + 250.0 * 0.56); /* G */
+            bits[i * 4 + 2] = uchar(bits[i * 4 + 2] * 0.44 + 245.0 * 0.56); /* R */
+            bits[i * 4 + 3] = 255;
+        }
+
+        micaPixmap = QPixmap::fromImage(img.scaled(screenSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+        micaSize = screenSize;
+        micaUri = uri;
+        return micaPixmap;
+    }
+
+    void moveEvent(QMoveEvent *event) override
+    {
+        QWidget::moveEvent(event);
+        if (!micaRedrawTimer.isSingleShot()) {
+            micaRedrawTimer.setSingleShot(true);
+            connect(&micaRedrawTimer, &QTimer::timeout, this, QOverload<>::of(&QWidget::update));
+        }
+        if (!micaRedrawTimer.isActive())
+            micaRedrawTimer.start(48);
+    }
+
     void paintEvent(QPaintEvent *) override
     {
         QPainter painter(this);
@@ -1015,18 +1139,26 @@ private:
         if (isMaximized() || isFullScreen()) {
             border.addRect(QRectF(rect()));
         } else {
-            border.addRoundedRect(QRectF(rect()), 9, 9);
+            border.addRoundedRect(QRectF(rect()), 10, 10);
         }
-        if (sidebarPanel && sidebarPanel->isVisible()) {
-            const qreal split = qreal(sidebarPanel->geometry().right() + 1) / qMax(1, width());
-            QLinearGradient colors(0, 0, width(), 0);
-            colors.setColorAt(0, QColor("#e9e9e9"));
-            colors.setColorAt(qMax(0.0, split - 0.0001), QColor("#e9e9e9"));
-            colors.setColorAt(split, Qt::white);
-            colors.setColorAt(1, Qt::white);
-            painter.fillPath(border, colors);
+        painter.setClipPath(border);
+
+        QScreen *scr = windowHandle() ? windowHandle()->screen() : QGuiApplication::primaryScreen();
+        const QRect screenGeo = scr ? scr->geometry() : QRect(0, 0, 1280, 800);
+        const QPixmap mica = ensureMicaBackdrop(screenGeo.size());
+        if (!mica.isNull()) {
+            const QPoint offset = frameGeometry().topLeft() - screenGeo.topLeft();
+            painter.drawPixmap(-offset.x(), -offset.y(), mica);
         } else {
-            painter.fillPath(border, Qt::white);
+            painter.fillPath(border, QColor("#eef5fc"));
+        }
+
+        if (sidebarPanel && sidebarPanel->isVisible()) {
+            const int splitX = sidebarPanel->geometry().right() + 1;
+            const QRectF rightRect(splitX, 0, qMax(0, width() - splitX), height());
+            painter.fillRect(rightRect, QColor(255, 255, 255, 174));
+        } else {
+            painter.fillRect(rect(), QColor(255, 255, 255, 174));
         }
     }
 
@@ -1055,6 +1187,11 @@ private:
         return false;
     }
     const QLocale locale = QLocale::system();
+    GSettings *micaBgSettings = nullptr;
+    QPixmap micaPixmap;
+    QSize micaSize;
+    QString micaUri;
+    QTimer micaRedrawTimer;
     QNetworkAccessManager network;
     QNetworkAccessManager images;
     QStackedWidget pagesStack;
@@ -1498,7 +1635,7 @@ private:
         row->setSizeHint(QSize(0, 38));
         auto *header = new QWidget;
         header->setObjectName("hotSectionHeader");
-        header->setStyleSheet(QStringLiteral("QWidget#hotSectionHeader { background: white; }"));
+        header->setStyleSheet(QStringLiteral("QWidget#hotSectionHeader { background: transparent; }"));
         auto *layout = new QHBoxLayout(header);
         layout->setContentsMargins(0, 3, 8, 0);
         auto *text = new QLabel(title);
@@ -1611,7 +1748,7 @@ private:
             hotBanner = new QLabel;
             hotBanner->setObjectName("switcher_widget");
             hotBanner->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-            hotBanner->setStyleSheet(QStringLiteral("background: white;"));
+            hotBanner->setStyleSheet(QStringLiteral("background: transparent;"));
             apps.setItemWidget(bannerRow, hotBanner);
             addHotHeading("hotText_label", label("Popular Apps", "Ứng dụng phổ biến", "热门应用"), HotPage::Popular);
             const auto popularApps = popular.toArray();
@@ -1808,7 +1945,7 @@ private:
             auto *body = new QWidget;
             body->setAttribute(Qt::WA_StyledBackground);
             body->setObjectName("storeDetail");
-            body->setStyleSheet("QWidget#storeDetail { background: white; }");
+            body->setStyleSheet("QWidget#storeDetail { background: transparent; }");
             auto *layout = new QVBoxLayout(body);
             layout->setContentsMargins(0, 2, 0, 12);
             layout->setSpacing(8);

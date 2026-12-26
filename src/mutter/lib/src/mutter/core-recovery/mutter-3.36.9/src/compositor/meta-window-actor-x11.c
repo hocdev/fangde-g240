@@ -1219,6 +1219,13 @@ update_frame_bounds (MetaWindowActorX11 *actor_x11)
   g_clear_pointer (&actor_x11->frame_bounds, cairo_region_destroy);
   actor_x11->frame_bounds =
     cairo_region_copy (meta_window_get_frame_bounds (window));
+
+  /* Clip frame_bounds to the rounded shape_region so shadow subtraction does
+   * not carve square corner cutouts around rounded SSD windows. */
+  if (actor_x11->frame_bounds != NULL &&
+      should_round_window (window) &&
+      actor_x11->shape_region != NULL)
+    cairo_region_intersect (actor_x11->frame_bounds, actor_x11->shape_region);
 }
 
 static void
@@ -1228,6 +1235,7 @@ update_regions (MetaWindowActorX11 *actor_x11)
     return;
 
   update_shape_region (actor_x11);
+  update_frame_bounds (actor_x11);
   update_input_region (actor_x11);
   update_opaque_region (actor_x11);
 
