@@ -14,7 +14,20 @@ for tool in "${tools[@]}"; do
     echo "Missing native executable: $tool" >&2
     exit 1
   fi
+  if [[ $root == / ]]; then
+    if ! libs=$(LC_ALL=C ldd "/$tool" 2>&1) || grep -q 'not found' <<< "$libs"; then
+      printf 'Runtime dependency error in %s\n%s\n' "$tool" "$libs" >&2
+      exit 1
+    fi
+  fi
 done
+
+if [[ -n ${2:-} ]]; then
+  # Compare the installed payload with the exact files from the newly built packages.
+  (cd "$root" && sha256sum "${tools[@]}" \
+    usr/share/polkit-1/actions/{org.found.locale,org.vos.store}.policy \
+    usr/share/nemo/actions/sample.nemo_action) > "$2"
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT

@@ -119,10 +119,10 @@ jobs:
 
               bash src/build.sh custom-debs
               chmod 644 custom-debs/*.deb
-              for pkg in found-tools found-backgrounds found-desktop vos-appstore nemo; do
+              for pkg in found-tools found-backgrounds found-desktop vos-appstore nemo nemo-data; do
                 dpkg-deb -x custom-debs/"$pkg"_*.deb /tmp/vos-native-check
               done
-              bash src/tests/check-native-tools.sh /tmp/vos-native-check
+              bash src/tests/check-native-tools.sh /tmp/vos-native-check /work/vos-native.sha256
 
               # Only in this disposable build container, never in the live filesystem.
               dpkg-deb -x custom-debs/found-desktop-common_*.deb /tmp/vos-pam-check
@@ -347,6 +347,7 @@ jobs:
             # Cài bộ lõi giao diện VOS 5.0 G240 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               found-desktop-environment \
+              found-desktop found-tools found-backgrounds nemo nemo-data \
               vos-plymouth-theme \
               vos-installer \
               vos-appstore \
@@ -428,7 +429,7 @@ jobs:
 
           # Kiểm tra trong chroot khi /dev, /proc và /sys vẫn được gắn.
           sudo chroot work/chroot /bin/bash -euo pipefail <<'CHECK_VOS'
-          for pkg in vos-drawing vos-fontmanager vos-plymouth-theme found-backgrounds; do
+          for pkg in vos-drawing vos-fontmanager vos-plymouth-theme found-backgrounds found-tools found-desktop vos-appstore nemo nemo-data; do
             dpkg-query -W -f='${Status}\n' "$pkg" | grep -Fx 'install ok installed'
           done
           for cmd in vos-drawing vos-fontmanager vos-launch-installer cdos-session-cdos cdos-session cdos-desktop; do
@@ -462,6 +463,8 @@ jobs:
             grep -F "plymouth/themes/voslogo/$asset" <<< "$contents"
           done
           CHECK_VOS
+          sudo chroot work/chroot sha256sum --check - < vos-native.sha256
+          sudo chroot work/chroot /bin/bash -s -- / < src/tests/check-native-tools.sh
 
       - name: 7. Nén SquashFS và đóng gói tệp ISO
         run: |
