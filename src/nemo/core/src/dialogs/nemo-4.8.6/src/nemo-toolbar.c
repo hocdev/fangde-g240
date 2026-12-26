@@ -522,7 +522,7 @@ nemo_toolbar_constructed (GObject *obj)
     gtk_widget_set_tooltip_text (self->priv->menu_options_button, _("Show menu options"));
     gtk_style_context_add_class (gtk_widget_get_style_context (self->priv->menu_options_button), "toolbar-button");
     style_compact_toolbar_control (self->priv->menu_options_button, compact_controls);
-    gtk_widget_set_margin_end (self->priv->menu_options_button, 16);
+    gtk_widget_set_margin_end (self->priv->menu_options_button, 2);
     gtk_container_add (GTK_CONTAINER (box), self->priv->menu_options_button);
 
     gtk_style_context_add_class (gtk_widget_get_style_context (GTK_WIDGET (box)), "menu-options-box");

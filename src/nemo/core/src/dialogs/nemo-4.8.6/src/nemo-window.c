@@ -1057,9 +1057,8 @@ nemo_window_close_pane (NemoWindow *window,
 		window->details->active_pane = NULL;
 	}
 
-	/* Required really. Destroying the NemoWindowPane still leaves behind the toolbar.
-	 * This kills it off. Do it before we call gtk_widget_destroy for safety. */
-	gtk_container_remove (GTK_CONTAINER (window->details->toolbar_holder), GTK_WIDGET (pane->tool_bar));
+	/* Detach the toolbar from any slot before destroying the pane. */
+	nemo_window_pane_attach_toolbar_to_slot (pane, NULL);
 
 	window->details->panes = g_list_remove (window->details->panes, pane);
 
@@ -1158,7 +1157,9 @@ nemo_window_set_active_slot (NemoWindow *window, NemoWindowSlot *new_slot)
                         nemo_window_connect_content_view (window, new_slot->content_view);
                 }
 
-		// Show active toolbar
+		// Attach and show active toolbar inside the active slot below tabs
+		nemo_window_pane_attach_toolbar_to_slot (new_slot->pane, new_slot);
+
 		gboolean show_toolbar;
 		show_toolbar = g_settings_get_boolean (nemo_window_state, NEMO_WINDOW_STATE_START_WITH_TOOLBAR);
 

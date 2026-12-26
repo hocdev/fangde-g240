@@ -811,6 +811,15 @@ nemo_window_pane_dispose (GObject *object)
 
 	unset_focus_widget (pane);
 
+	if (pane->tool_bar != NULL) {
+		GtkWidget *parent = gtk_widget_get_parent (pane->tool_bar);
+		if (parent != NULL) {
+			gtk_container_remove (GTK_CONTAINER (parent), pane->tool_bar);
+		}
+		gtk_widget_destroy (pane->tool_bar);
+		g_clear_object (&pane->tool_bar);
+	}
+
 	pane->window = NULL;
 	g_clear_object (&pane->action_group);
 
@@ -857,6 +866,8 @@ nemo_window_pane_constructed (GObject *obj)
 	action_group = nemo_window_create_toolbar_action_group (window);
 	pane->toolbar_action_group = action_group;
 	pane->tool_bar = GTK_WIDGET (nemo_toolbar_new (action_group));
+	g_object_ref_sink (pane->tool_bar);
+	gtk_style_context_add_class (gtk_widget_get_style_context (pane->tool_bar), "nemo-inline-toolbar");
 	nemo_toolbar_create_menu_options (NEMO_TOOLBAR (pane->tool_bar), window);
 
     g_signal_connect_object (pane->tool_bar, "notify::show-location-entry",
@@ -871,11 +882,6 @@ nemo_window_pane_constructed (GObject *obj)
 
 	g_signal_connect (pane->action_group, "pre-activate",
 			  G_CALLBACK (toolbar_action_group_activated_callback), pane);
-
-	/* Pack to windows hbox (under the menu */
-	gtk_box_pack_start (GTK_BOX (window->details->toolbar_holder),
-			    pane->tool_bar,
-			    TRUE, TRUE, 0);
 
 	/* start as non-active */
 	nemo_window_pane_set_active (pane, FALSE);
@@ -1218,6 +1224,36 @@ nemo_window_pane_ensure_location_bar (NemoWindowPane *pane)
 }
 
 void
+nemo_window_pane_attach_toolbar_to_slot (NemoWindowPane *pane,
+					 NemoWindowSlot *slot)
+{
+	GtkWidget *parent;
+
+	g_return_if_fail (NEMO_IS_WINDOW_PANE (pane));
+
+	if (pane->tool_bar == NULL) {
+		return;
+	}
+	if (pane->window != NULL && NEMO_IS_DESKTOP_WINDOW (pane->window)) {
+		return;
+	}
+
+	parent = gtk_widget_get_parent (pane->tool_bar);
+	if (parent == GTK_WIDGET (slot)) {
+		return;
+	}
+
+	if (parent != NULL) {
+		gtk_container_remove (GTK_CONTAINER (parent), pane->tool_bar);
+	}
+
+	if (slot != NULL) {
+		gtk_box_pack_start (GTK_BOX (slot), pane->tool_bar, FALSE, FALSE, 0);
+		gtk_box_reorder_child (GTK_BOX (slot), pane->tool_bar, 0);
+	}
+}
+
+void
 nemo_window_pane_remove_slot_unsafe (NemoWindowPane *pane,
 				     NemoWindowSlot *slot)
 {
@@ -1232,6 +1268,11 @@ nemo_window_pane_remove_slot_unsafe (NemoWindowPane *pane,
 	/* save pane because slot is not valid anymore after this call */
 	pane = slot->pane;
 	notebook = GTK_NOTEBOOK (pane->notebook);
+
+	if (pane->tool_bar != NULL &&
+	    gtk_widget_get_parent (pane->tool_bar) == GTK_WIDGET (slot)) {
+		nemo_window_pane_attach_toolbar_to_slot (pane, NULL);
+	}
 
 	nemo_window_manage_views_close_slot (slot);
 

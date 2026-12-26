@@ -104,5 +104,7 @@ void nemo_window_pane_grab_focus (NemoWindowPane *pane);
 
 /* bars */
 void     nemo_window_pane_ensure_location_bar (NemoWindowPane *pane);
+void     nemo_window_pane_attach_toolbar_to_slot (NemoWindowPane *pane,
+						  NemoWindowSlot *slot);
 
 #endif /* NEMO_WINDOW_PANE_H */

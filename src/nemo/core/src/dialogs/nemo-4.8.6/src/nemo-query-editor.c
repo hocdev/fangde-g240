@@ -627,7 +627,10 @@ nemo_query_editor_set_query (NemoQueryEditor *editor,
     {
         gtk_entry_set_text (GTK_ENTRY (editor->priv->entry), text);
     }
-    gtk_entry_grab_focus_without_selecting (GTK_ENTRY (editor->priv->entry));
+    if (query != NULL && gtk_widget_get_visible (editor->priv->entry))
+    {
+        gtk_entry_grab_focus_without_selecting (GTK_ENTRY (editor->priv->entry));
+    }
 
     g_free (editor->priv->current_uri);
     editor->priv->current_uri = NULL;
