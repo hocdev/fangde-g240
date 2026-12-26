@@ -430,7 +430,7 @@ st_icon_update (StIcon *icon)
       st_theme_node_lookup_double (theme_node, "-vos-light-panel-icon", FALSE, &light_panel) &&
       light_panel > 0)
     {
-      g_autofree gchar *path = g_strconcat ("/usr/share/found-desktop/light-panel/", name, ".svg", NULL);
+      g_autofree gchar *path = g_strconcat ("/usr/share/found-desktop/light-panel/", name, ".png", NULL);
       if (g_file_test (path, G_FILE_TEST_IS_REGULAR))
         {
           g_autoptr(GFile) file = g_file_new_for_path (path);

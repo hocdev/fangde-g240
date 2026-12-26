@@ -1,5 +1,0 @@
-#!/usr/bin/python3
-import os
-import sys
-
-os.execv(sys.executable, [sys.executable, "/usr/share/found-systray-manager/main.py"])

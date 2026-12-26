@@ -114,7 +114,7 @@ jobs:
                 libgail-3-dev libexif-dev libexempi-dev libffmpegthumbnailer-dev \
                 libxapp-dev \
                 libpoppler-glib-dev libpoppler-cpp-dev ghostscript poppler-utils \
-                librsvg2-bin \
+                librsvg2-bin libgdk-pixbuf2.0-bin \
                 qtbase5-dev qtbase5-dev-tools
 
               bash src/build.sh custom-debs

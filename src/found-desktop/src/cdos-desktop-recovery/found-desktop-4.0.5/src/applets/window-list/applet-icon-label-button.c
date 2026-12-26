@@ -53,7 +53,16 @@ applet_icon_label_button_style_changed (StWidget *widget)
 
     StThemeNode *theme_node = st_widget_get_theme_node (ST_WIDGET (self));
 
-    gfloat icon_size = 0.5 + st_theme_node_get_length (theme_node, "icon-size");
+    gint icon_size = (gint) (0.5 + st_theme_node_get_length (theme_node, "icon-size"));
+    if (icon_size <= 0)
+        icon_size = 24;
+    ClutterActor *stage = clutter_actor_get_stage (CLUTTER_ACTOR (widget));
+    if (stage && ST_IS_ICON (priv->icon))
+    {
+        StThemeContext *context = st_theme_context_get_for_stage (CLUTTER_STAGE (stage));
+        gint scale = st_theme_context_get_scale_factor (context);
+        st_icon_set_icon_size (ST_ICON (priv->icon), MAX (1, icon_size / scale));
+    }
     if (priv->icon_size != icon_size)
     {
         clutter_actor_set_size (priv->icon, icon_size, icon_size);
@@ -235,9 +244,9 @@ applet_icon_label_button_allocate (ClutterActor *actor,
         gfloat icon_size = MIN (priv->icon_size, MIN (avail_width, avail_height));
         child_box.x1 = content_box.x1;
         if (!clutter_actor_is_visible (label))
-            child_box.x1 += (avail_width - icon_size) / 2;
+            child_box.x1 += floorf ((avail_width - icon_size) / 2);
         child_box.x2 = child_box.x1 + icon_size;
-        child_box.y1 = content_box.y1 + (avail_height - icon_size) / 2;
+        child_box.y1 = content_box.y1 + floorf ((avail_height - icon_size) / 2);
         child_box.y2 = child_box.y1 + icon_size;
 
         clutter_actor_allocate (priv->icon, &child_box, flags);
@@ -268,7 +277,7 @@ applet_icon_label_button_init (AppletIconLabelButton *self)
     priv->app_window_num = 0;
     priv->show_window_num = FALSE;
 
-    priv->icon_size = applet_window_list_get_panel_height ();
+    priv->icon_size = 24;
     priv->spacing = 0;
 
     st_widget_set_can_focus (ST_WIDGET (self), TRUE);
