@@ -4,9 +4,8 @@
 VOS_JOBS="${VOS_JOBS:-$(nproc 2>/dev/null || echo 4)}"
 export VOS_JOBS
 
-# Default C compiler flags for VOS native executables and helpers.
-readonly -a VOS_COMMON_CFLAGS=(
-  -std=gnu11
+# Shared by the C and C++ compilers.
+readonly -a VOS_NATIVE_FLAGS=(
   -O2
   -fstack-protector-strong
   -D_FORTIFY_SOURCE=2
@@ -39,12 +38,15 @@ compile_c() {
 
   local -a pkg_cflags=() pkg_libs=()
   if ((${#pkgs[@]} > 0)); then
-    read -r -a pkg_cflags <<< "$(pkg-config --cflags "${pkgs[@]}")"
-    read -r -a pkg_libs <<< "$(pkg-config --libs "${pkgs[@]}")"
+    local flags
+    flags=$(pkg-config --cflags "${pkgs[@]}") || return 1
+    read -r -a pkg_cflags <<< "$flags"
+    flags=$(pkg-config --libs "${pkgs[@]}") || return 1
+    read -r -a pkg_libs <<< "$flags"
   fi
 
   mkdir -p "$(dirname "$output")"
-  gcc "${VOS_COMMON_CFLAGS[@]}" "${extra_cflags[@]}" \
+  gcc -std=gnu11 "${VOS_NATIVE_FLAGS[@]}" "${extra_cflags[@]}" \
     "${pkg_cflags[@]}" "${sources[@]}" \
     -Wl,--as-needed "${pkg_libs[@]}" "${extra_ldflags[@]}" -o "$output"
 }
@@ -54,11 +56,7 @@ build_c_executable() {
   local source_file="$1"
   local executable="$2"
   shift 2
-  if (($# > 0)); then
-    compile_c "$executable" -Wall -Wextra -- "$source_file" --pkg "$@"
-  else
-    compile_c "$executable" -Wall -Wextra -- "$source_file"
-  fi
+  compile_c "$executable" -Wall -Wextra -- "$source_file" --pkg "$@"
 }
 
 # Keep only English (en*) and Vietnamese (vi*) message catalogs to minimize ISO size.
@@ -86,10 +84,10 @@ build_cpp() {
   local -a flags=()
   if (( $# )); then
     local deps
-    deps=$(pkg-config --cflags --libs "$@")
+    deps=$(pkg-config --cflags --libs "$@") || return 1
     read -ra flags <<< "$deps"
   fi
-  g++ -std=c++17 -O2 -Wall -Wextra -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
+  g++ -std=c++17 "${VOS_NATIVE_FLAGS[@]}" -Wall -Wextra \
     "$file" -o "$output" "${flags[@]}"
 }
 

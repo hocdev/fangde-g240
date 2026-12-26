@@ -3,6 +3,14 @@ extern "C" {
 #include <act/act.h>
 }
 
+static bool set_avatar(GtkImage *image, const char *path)
+{
+    g_autoptr(GdkPixbuf) pix = load_preview(path, 100);
+    if (!pix) return false;
+    gtk_image_set_from_pixbuf(image, pix);
+    return true;
+}
+
 static void activate(GtkApplication *app, gpointer)
 {
     if (auto existing = gtk_application_get_active_window(app)) {
@@ -18,19 +26,13 @@ static void activate(GtkApplication *app, gpointer)
     auto preview = GTK_IMAGE(ui["rectangle_avatar"]);
     auto selected = std::make_shared<string>();
     auto choose = [=](const string &path) {
-        g_autoptr(GdkPixbuf) pix = gdk_pixbuf_new_from_file_at_scale(path.c_str(), 100, 100, TRUE, nullptr);
-        if (pix) {
-            gtk_image_set_from_pixbuf(preview, pix);
-            *selected = path;
-        }
+        if (set_avatar(preview, path.c_str())) *selected = path;
     };
-    choose("/usr/share/faces/user-generic.png");
-    selected->clear();
+    set_avatar(preview, "/usr/share/faces/user-generic.png");
     auto refresh = +[](ActUser *account, GParamSpec *, GtkImage *image) {
         const char *path = act_user_get_icon_file(account);
         if (!path || g_object_get_data(G_OBJECT(image), "selected")) return;
-        g_autoptr(GdkPixbuf) pix = gdk_pixbuf_new_from_file_at_scale(path,100,100,TRUE,nullptr);
-        if (pix) gtk_image_set_from_pixbuf(image,pix);
+        set_avatar(image, path);
     };
     g_signal_connect_object(user,"notify::is-loaded",G_CALLBACK(refresh),preview,G_CONNECT_DEFAULT);
     if (act_user_is_loaded(user)) refresh(user,nullptr,preview);
@@ -46,7 +48,7 @@ static void activate(GtkApplication *app, gpointer)
     std::sort(paths.begin(),paths.end());
     int i = 0;
     for (auto &path : paths) {
-        g_autoptr(GdkPixbuf) pix = gdk_pixbuf_new_from_file_at_scale(path.c_str(),48,48,TRUE,nullptr);
+        g_autoptr(GdkPixbuf) pix = load_preview(path.c_str(), 48);
         if (!pix) continue;
         auto item = gtk_button_new();
         gtk_button_set_image(GTK_BUTTON(item),gtk_image_new_from_pixbuf(pix));
@@ -67,7 +69,7 @@ static void activate(GtkApplication *app, gpointer)
     on(ui["cancel_button"],"clicked",[=] { gtk_widget_destroy(GTK_WIDGET(window)); });
     on(ui["ok_button"],"clicked",[=] {
         if (!selected->empty()) {
-            g_autoptr(GdkPixbuf) image = gdk_pixbuf_new_from_file_at_scale(selected->c_str(),1024,1024,TRUE,nullptr);
+            g_autoptr(GdkPixbuf) image = load_preview(selected->c_str(), 1024);
             if (!image || !act_user_is_loaded(user)) { message(window,_("Cannot load image or account.")); return; }
             int w = gdk_pixbuf_get_width(image), h = gdk_pixbuf_get_height(image), n = std::min(w,h);
             g_autoptr(GdkPixbuf) square = gdk_pixbuf_new_subpixbuf(image,(w-n)/2,(h-n)/2,n,n);

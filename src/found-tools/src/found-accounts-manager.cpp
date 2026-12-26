@@ -117,7 +117,7 @@ struct Accounts {
             auto real = act_user_get_real_name(user);
             auto file = act_user_get_icon_file(user);
             if (!file || !g_file_test(file,G_FILE_TEST_IS_REGULAR)) file="/usr/share/faces/user-generic.png";
-            g_autoptr(GdkPixbuf) icon = gdk_pixbuf_new_from_file_at_scale(file,48,48,TRUE,nullptr);
+            g_autoptr(GdkPixbuf) icon = load_preview(file, 48);
             gtk_list_store_insert_with_values(model,nullptr,-1,0,name,1,icon,2,real && *real ? real:name,-1);
         }
         gtk_tree_sortable_set_sort_column_id(GTK_TREE_SORTABLE(model),2,GTK_SORT_ASCENDING);
@@ -190,12 +190,11 @@ struct Accounts {
             if (loaded) self->load_users();
         };
         g_signal_connect(service,"notify::is-loaded",G_CALLBACK(load),this);
-        gtk_widget_show_all(GTK_WIDGET(window));
-        if (group_tab) gtk_notebook_set_current_page(GTK_NOTEBOOK(ui["notebook1"]),1);
-        reload();
-        load(service,nullptr,this);
-        on(window,"destroy",[]{gtk_main_quit();});
-        gtk_main();
+        show(GTK_WIDGET(window), [&] {
+            if (group_tab) gtk_notebook_set_current_page(GTK_NOTEBOOK(ui["notebook1"]),1);
+            reload();
+            load(service,nullptr,this);
+        });
         g_signal_handlers_disconnect_by_data(service,this);
     }
 };

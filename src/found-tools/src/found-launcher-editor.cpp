@@ -78,7 +78,7 @@ int main(int argc,char **argv)
     auto render = [&] {
         auto image = GTK_IMAGE(ui["icon-image"]);
         if (g_path_is_absolute(icon.c_str())) {
-            g_autoptr(GdkPixbuf) pix = gdk_pixbuf_new_from_file_at_scale(icon.c_str(),48,48,TRUE,nullptr);
+            g_autoptr(GdkPixbuf) pix = load_preview(icon.c_str(), 48);
             gtk_image_set_from_pixbuf(image,pix);
         } else gtk_image_set_from_icon_name(image,icon.c_str(),GTK_ICON_SIZE_DIALOG);
     };

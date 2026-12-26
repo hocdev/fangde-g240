@@ -5,9 +5,49 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_ROOT="$SCRIPT_DIR"
 OUT_DIR="${1:-$SCRIPT_DIR/../custom-debs}"
 
-source "$SCRIPT_DIR/branding.env"
 source "$SCRIPT_DIR/lib-build.sh"
 
+# Build order is explicit. Directory names and Debian package names may differ.
+readonly -a BASE_PACKAGES=(libmutter-6-0 libfound-desktop-4 libfound-gtk3)
+readonly -a PACKAGES=(
+  found-desktop-common found-desktop found-control-center found-session
+  found-tools found-settings-daemon mutter-common mutter gir1.2-mutter-6
+  libnemo-extension1 nemo-data gir1.2-nemo-3.0 nemo nemo-share
+  vos-installer vos-appstore found-themes found-backgrounds found-icon-theme
+)
+declare -A PKG_DIR=() PKG_DEB=()
+for control in "$SRC_ROOT"/*/DEBIAN/control "$SRC_ROOT"/*/*/DEBIAN/control; do
+  [[ -f $control ]] || continue
+  read -r pkg version arch < <(awk '
+    { sub(/\r$/, "") }
+    /^Package:/ { p=$2 }
+    /^Version:/ { v=$2 }
+    /^Architecture:/ { a=$2 }
+    END { print p, v, a }
+  ' "$control")
+  if [[ -z $pkg || -z $version || -z $arch || -n ${PKG_DIR[$pkg]:-} ]]; then
+    echo "Invalid or duplicate package metadata in $control" >&2
+    exit 1
+  fi
+  PKG_DIR[$pkg]=${control%/DEBIAN/control}
+  PKG_DEB[$pkg]="${pkg}_${version#*:}_${arch}.deb"
+done
+declare -A scheduled=()
+for pkg in "${BASE_PACKAGES[@]}" "${PACKAGES[@]}"; do
+  if [[ -z ${PKG_DIR[$pkg]:-} || -n ${scheduled[$pkg]:-} ]]; then
+    echo "Missing or repeated package in build order: $pkg" >&2
+    exit 1
+  fi
+  scheduled[$pkg]=1
+  if [[ ${1:-} == --list ]]; then
+    printf '%s\t%s\n' "${PKG_DIR[$pkg]#"$SRC_ROOT"/}" "${PKG_DEB[$pkg]}"
+  fi
+done
+for pkg in "${!PKG_DIR[@]}"; do
+  [[ -n ${scheduled[$pkg]:-} ]] || { echo "Package missing from build order: $pkg" >&2; exit 1; }
+done
+[[ ${1:-} != --list ]] || exit 0
+source "$SCRIPT_DIR/branding.env"
 mkdir -p "$OUT_DIR"
 
 declare -rA PKG_MAKE_OUTPUT=(
@@ -18,14 +58,13 @@ declare -rA PKG_MAKE_OUTPUT=(
 
 build_pkg_archive() (
   local name="$1"
-  local deb_file="$2"
-  local out_deb="$OUT_DIR/$deb_file"
-  local src_dir="$SRC_ROOT/$name"
+  local out_deb="$OUT_DIR/${PKG_DEB[$name]}"
+  local src_dir="${PKG_DIR[$name]}"
   local stage
   stage=$(mktemp -d)
   trap 'rm -rf -- "$stage"' EXIT
 
-  echo "=== Building $name -> $deb_file ==="
+  echo "=== Building $name -> ${out_deb##*/} ==="
   cp -a "$src_dir/." "$stage/"
 
   local built_path="${PKG_MAKE_OUTPUT[$name]:-}"
@@ -67,7 +106,7 @@ build_pkg_archive() (
       build_c_executable "$src_dir/src/cdos-session-quit.c" \
         "$stage/usr/bin/cdos-session-quit" gio-2.0
       bash "$src_dir/src/session-binary/build.sh" \
-        "$session_libexec/cdos-session-binary" "$SRC_ROOT/libfound-gtk3/src"
+        "$session_libexec/cdos-session-binary" "${PKG_DIR[libfound-gtk3]}/src"
       compile_c "$session_libexec/cdos-session-failed" \
         -Wno-deprecated-declarations -I"$src_dir/src" \
         -- "$src_dir/src/fail-dialog/gsm-fail-whale-dialog.c" \
@@ -94,7 +133,8 @@ build_pkg_archive() (
         FOUND_DESKTOP_LIBRARY="$found_desktop_libdir/libfound-desktop-4.so.0.0.0"
       ;;
     libnemo-extension1)
-      bash "$src_dir/src/build.sh" "$stage/usr/lib/x86_64-linux-gnu/libnemo-extension.so.1.4.0"
+      bash "$src_dir/src/build.sh" "$nemo_extension"
+      install -D -m 0644 "$nemo_extension" "$stage/usr/lib/x86_64-linux-gnu/${nemo_extension##*/}"
       ;;
     nemo)
       build_cpp "$stage/usr/share/nemo/actions/myaction" "$src_dir/src/myaction.cpp"
@@ -103,7 +143,7 @@ build_pkg_archive() (
         nemo nemo-desktop nemo-open-with nemo-connect-server
       bash "$src_dir/src/autorun/build.sh" "$stage/usr/bin/nemo-autorun-software"
       bash "$src_dir/src/extensions-list/build.sh" \
-        "$nemo_libdir/nemo/nemo-extensions-list" "$SRC_ROOT/libnemo-extension1/src"
+        "$nemo_libdir/nemo/nemo-extensions-list" "${PKG_DIR[libnemo-extension1]}/src" "$nemo_extension"
       build_c_executable "$src_dir/src/mount-smb.c" "$stage/usr/bin/mount-smb" gio-2.0
       build_c_executable "$src_dir/src/nemo-convert-metadata.c" \
         "$nemo_libdir/nemo/nemo-convert-metadata" gio-2.0 libxml-2.0
@@ -227,44 +267,16 @@ build_pkg_archive() (
 # 1. Stage-1 base libraries required by downstream packages
 dep_stage=$(mktemp -d)
 trap 'rm -rf -- "$dep_stage"' EXIT
+nemo_extension="$dep_stage/libnemo-extension.so.1.4.0"
 build_cpp "$dep_stage/finalize-stage" "$SRC_ROOT/finalize-stage.cpp"
-mutter_deb="libmutter-6-0_3.36.11-m38+1vos5_amd64.deb"
-found_desktop_lib_deb="libfound-desktop-4_4.0.10-m1+2vos5_amd64.deb"
-found_gtk_deb="libfound-gtk3_4.0.0-m3+1vos5_amd64.deb"
+for pkg in "${BASE_PACKAGES[@]}"; do
+  build_pkg_archive "$pkg"
+  dpkg-deb -x "$OUT_DIR/${PKG_DEB[$pkg]}" "$dep_stage/$pkg"
+done
+mutter_libdir="$dep_stage/libmutter-6-0/usr/lib/x86_64-linux-gnu"
+found_desktop_libdir="$dep_stage/libfound-desktop-4/usr/lib/x86_64-linux-gnu"
+found_gtk_libdir="$dep_stage/libfound-gtk3/usr/lib/x86_64-linux-gnu"
 
-build_pkg_archive "libmutter-6-0" "$mutter_deb"
-build_pkg_archive "libfound-desktop-4" "$found_desktop_lib_deb"
-build_pkg_archive "libfound-gtk3" "$found_gtk_deb"
-
-dpkg-deb -x "$OUT_DIR/$mutter_deb" "$dep_stage"
-mutter_libdir="$dep_stage/usr/lib/x86_64-linux-gnu"
-dpkg-deb -x "$OUT_DIR/$found_desktop_lib_deb" "$dep_stage/found-desktop-dep"
-found_desktop_libdir="$dep_stage/found-desktop-dep/usr/lib/x86_64-linux-gnu"
-dpkg-deb -x "$OUT_DIR/$found_gtk_deb" "$dep_stage/found-gtk-dep"
-found_gtk_libdir="$dep_stage/found-gtk-dep/usr/lib/x86_64-linux-gnu"
-
-# 2. Remaining core packages
-readonly -a PACKAGES=(
-  "found-desktop-common:found-desktop-common_4.0.5-m117+1vos5_all.deb"
-  "found-desktop:found-desktop_4.0.5-m117+1vos5_amd64.deb"
-  "found-control-center:found-control-center_3.38.5-m120+1vos5_amd64.deb"
-  "found-session:found-session_3.22.7-m5+2vos5_amd64.deb"
-  "found-tools:found-tools_4.0.0-m18+1vos6_amd64.deb"
-  "found-settings-daemon:found-settings-daemon_4.0.4-m19+1vos5_amd64.deb"
-  "mutter-common:mutter-common_3.36.11-m38+1vos5_all.deb"
-  "mutter:mutter_3.36.11-m38+1vos5_amd64.deb"
-  "gir1.2-mutter-6:gir1.2-mutter-6_3.36.11-m38+1vos5_amd64.deb"
-  "libnemo-extension1:libnemo-extension1_4.8.6-m262+1vos5_amd64.deb"
-  "nemo-data:nemo-data_4.8.6-m262+1vos5_all.deb"
-  "gir1.2-nemo-3.0:gir1.2-nemo-3.0_4.8.6-m262+1vos5_amd64.deb"
-  "nemo:nemo_4.8.6-m262+1vos5_amd64.deb"
-  "nemo-share:nemo-share_3.2.0+2-m11+1vos5_amd64.deb"
-  "vos-installer:vos-installer_1.0.0+1vos6_amd64.deb"
-  "vos-appstore:vos-appstore_1.0.1-m50+1vos22_amd64.deb"
-  "found-themes:found-themes_4.0.6-m4+1vos5_all.deb"
-  "found-backgrounds:found-backgrounds_4.0.2-m3+1vos5_amd64.deb"
-  "found-icon-theme:found-icon-theme_4.0.6-m10+1vos5_all.deb"
-)
-for entry in "${PACKAGES[@]}"; do
-  build_pkg_archive "${entry%%:*}" "${entry#*:}"
+for pkg in "${PACKAGES[@]}"; do
+  build_pkg_archive "$pkg"
 done

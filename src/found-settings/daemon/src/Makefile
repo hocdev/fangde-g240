@@ -5,12 +5,12 @@ CUPS_CONFIG ?= cups-config
 CUPS_CFLAGS ?= $(shell $(CUPS_CONFIG) --cflags)
 CUPS_LIBS ?= $(shell $(CUPS_CONFIG) --libs)
 
-DESTDIR ?= ../../../build/found-settings-daemon
+DESTDIR ?= ../../../../build/found-settings-daemon
 LIBEXEC = $(DESTDIR)/usr/lib/found-settings-daemon
 PLUGINDIR = $(DESTDIR)/usr/lib/cdos-settings-daemon-3.0
 GNOME_DESKTOP_LIBS = $(shell pkg-config --libs gnome-desktop-3.0)
 WACOM_LIBS = $(shell pkg-config --libs libwacom)
-FOUND_DESKTOP_LIBRARY ?= ../../libfound-desktop-4/usr/lib/x86_64-linux-gnu/libfound-desktop-4.so.0.0.0
+FOUND_DESKTOP_LIBRARY ?= ../../../found-desktop/lib/usr/lib/x86_64-linux-gnu/libfound-desktop-4.so.0.0.0
 GEOCODE_LIBS = $(shell pkg-config --libs geocode-glib-2.0)
 CSD_LIBRARY = $(PLUGINDIR)/libcsd.so
 DAEMON = $(LIBEXEC)/cdos-settings-daemon

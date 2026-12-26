@@ -2,7 +2,7 @@
 set -euo pipefail
 
 source_dir=$(cd "$(dirname "$0")" && pwd)
-packages=$(realpath "$source_dir/../../..")
+packages=$(realpath "$source_dir/../../../..")
 bin_dir=$1
 lib_dir=$2
 shift 2

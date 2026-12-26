@@ -117,7 +117,19 @@ jobs:
                 librsvg2-bin libgdk-pixbuf2.0-bin \
                 qtbase5-dev qtbase5-dev-tools
 
+              bash src/build.sh --list | tee /tmp/vos-packages
               bash src/build.sh custom-debs
+              while read -r directory archive; do
+                deb="custom-debs/$archive"
+                test -s "$deb"
+                for field in Package Version Architecture; do
+                  expected=$(sed -n "s/^$field: *//p" "src/$directory/DEBIAN/control")
+                  if [[ $(dpkg-deb -f "$deb" "$field") != "$expected" ]]; then
+                    echo "Invalid $field in $archive" >&2
+                    exit 1
+                  fi
+                done
+              done < /tmp/vos-packages
               chmod 644 custom-debs/*.deb
               for pkg in found-tools found-backgrounds found-desktop vos-appstore nemo nemo-data; do
                 dpkg-deb -x custom-debs/"$pkg"_*.deb /tmp/vos-native-check

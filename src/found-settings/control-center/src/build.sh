@@ -2,7 +2,7 @@
 set -euo pipefail
 
 sources=$(cd "$(dirname "$0")" && pwd)
-packages=$(realpath "$sources/../..")
+packages=$(realpath "$sources/../../..")
 target=$1
 compat_libdir=$2
 found_gtk_libdir="${3:-$compat_libdir}"
@@ -11,7 +11,7 @@ trap 'rm -rf -- "$work"' EXIT
 
 mkdir -p "$work/pc" "$work/include/found" "$work/include/cdos-settings-daemon"
 cp "$packages/libfound-gtk3/src/found-gtk3.h" "$work/include/found/gtk.h"
-cp "$packages/found-settings-daemon/src/power/csd-enums.h" "$work/include/cdos-settings-daemon/"
+cp "$packages/found-settings/daemon/src/power/csd-enums.h" "$work/include/cdos-settings-daemon/"
 
 cat >"$work/pc/libfound-gtk3.pc" <<PC
 Name: libfound-gtk3

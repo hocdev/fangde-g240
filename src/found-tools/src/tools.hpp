@@ -52,11 +52,19 @@ inline void on(gpointer obj, const char *signal, Action fn)
     }, G_CONNECT_DEFAULT);
 }
 
-inline void show(GtkWidget *window)
+inline void show(GtkWidget *window, Action after_show = {})
 {
     on(window, "destroy", [] { gtk_main_quit(); });
     gtk_widget_show_all(window);
+    if (after_show) after_show();
     gtk_main();
+}
+
+// Caller owns the returned pixbuf. Preserve aspect ratio for all previews.
+inline GdkPixbuf *load_preview(const char *path, int width, int height = 0)
+{
+    if (!path || !*path) return nullptr;
+    return gdk_pixbuf_new_from_file_at_scale(path, width, height ? height : width, TRUE, nullptr);
 }
 
 inline bool message(GtkWindow *parent, const string &text, bool ask = false)
@@ -84,7 +92,7 @@ inline string file_dialog(GtkWindow *parent, const char *title, bool images = fa
         gtk_file_chooser_set_preview_widget(chooser, preview);
         on(chooser, "update-preview", [=] {
             g_autofree char *path = gtk_file_chooser_get_preview_filename(chooser);
-            g_autoptr(GdkPixbuf) pic = path ? gdk_pixbuf_new_from_file_at_scale(path, 180, 180, TRUE, nullptr) : nullptr;
+            g_autoptr(GdkPixbuf) pic = load_preview(path, 180);
             gtk_image_set_from_pixbuf(GTK_IMAGE(preview), pic);
             gtk_file_chooser_set_preview_widget_active(chooser, pic != nullptr);
         });

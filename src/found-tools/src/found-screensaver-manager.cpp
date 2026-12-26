@@ -111,7 +111,7 @@ struct Screensaver {
     void update(const fs::path &path)
     {
         string file=first_image(path);
-        g_autoptr(GdkPixbuf) pix=file.empty()?nullptr:gdk_pixbuf_new_from_file_at_scale(file.c_str(),180,103,TRUE,nullptr);
+        g_autoptr(GdkPixbuf) pix = load_preview(file.c_str(), 180, 103);
         gtk_image_set_from_pixbuf(GTK_IMAGE(preview),pix);
         gtk_label_set_text(GTK_LABEL(title),path.filename().c_str());
         bool removable=slideshow ? folders.count(path)>0 && path!=system :
@@ -134,7 +134,7 @@ struct Screensaver {
             std::error_code ec;
             if (path.empty() || !fs::exists(path,ec) || !seen.insert(path).second) return;
             auto file=first_image(path);
-            g_autoptr(GdkPixbuf) pix=file.empty()?nullptr:gdk_pixbuf_new_from_file_at_scale(file.c_str(),126,75,TRUE,nullptr);
+            g_autoptr(GdkPixbuf) pix = load_preview(file.c_str(), 126, 75);
             if (!pix && !slideshow) return;
             auto b=gtk_button_new();
             auto box=gtk_box_new(GTK_ORIENTATION_VERTICAL,4);
@@ -286,10 +286,7 @@ struct Screensaver {
         g_settings_bind(pictures,"use-for-greeter",login,"active",G_SETTINGS_BIND_DEFAULT);
         on(login,"toggled",[this]{sync_login();});
         g_settings_set_boolean(pictures,"lock-enabled",TRUE);
-        on(window,"destroy",[]{gtk_main_quit();});
-        gtk_widget_show_all(window);
-        refresh();
-        gtk_main();
+        show(window, [this] { refresh(); });
         g_settings_sync();
     }
 };
