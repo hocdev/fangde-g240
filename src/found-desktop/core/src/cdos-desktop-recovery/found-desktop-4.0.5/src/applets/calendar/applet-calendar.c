@@ -859,6 +859,21 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
     StWidget *legend = st_label_new (_("Top: Gregorian   Bottom: Lunar   • Holiday"));
     st_widget_set_style_class_name (legend, "calendar-legend");
     _add_actor (priv->main_box, legend);
+    StWidget *details_box = st_box_layout_new ();
+    StLabel *details_label = ST_LABEL (st_label_new (""));
+    StWidget *details_close = st_button_new_with_label (_("Close"));
+    st_widget_set_style_class_name (details_box, "calendar-holiday-details");
+    st_widget_set_style_class_name (details_close, "calendar-holiday-close");
+    clutter_actor_set_x_expand (CLUTTER_ACTOR (details_label), TRUE);
+    ClutterText *details_text = CLUTTER_TEXT (st_label_get_clutter_text (details_label));
+    clutter_text_set_single_line_mode (details_text, FALSE);
+    clutter_text_set_ellipsize (details_text, PANGO_ELLIPSIZE_NONE);
+    clutter_text_set_line_wrap (details_text, TRUE);
+    _add_actor (details_box, details_label);
+    _add_actor (details_box, details_close);
+    _add_actor (priv->main_box, details_box);
+    g_signal_connect_swapped (details_close, "clicked", G_CALLBACK (clutter_actor_hide), details_box);
+    clutter_actor_hide (CLUTTER_ACTOR (details_box));
     clutter_actor_set_name (CLUTTER_ACTOR (swipebox), "calendar-table");
 
     GDateTime *selectedDate =
@@ -950,7 +965,8 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
                         g_autofree gchar *solar_date = g_date_time_format (date, "%d/%m/%Y");
                         g_autofree gchar *details = g_strdup_printf (_("%s\nGregorian: %s\nLunar day: %s"),
                                                                       festival, solar_date, lunar);
-                        applet_calendar_item_set_festival (APPLET_CALENDAR_ITEM (daybtn), details);
+                        applet_calendar_item_set_festival (APPLET_CALENDAR_ITEM (daybtn), details,
+                                                           details_label);
                     }
 
                     st_widget_add_style_class_name (ST_WIDGET (daybtn), "calendar-day-base");

@@ -432,7 +432,7 @@ update_datetime (AppletCalendarMain *self)
 
     datestrtmp = g_date_time_format (now, datestrformat);
 
-    currentstrtmp = g_date_time_format (now, "%x\n%A");
+    currentstrtmp = g_date_time_format (now, _("%x · %A"));
 
     st_label_set_text (ST_LABEL (priv->actortimelabel), timestrtmp);
     st_label_set_text (ST_LABEL (priv->timeLabel), timestrtmp);

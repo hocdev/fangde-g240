@@ -227,6 +227,36 @@
     padding: 5px 8px;
 }
 
+.popup-menu .datemenu-date-label {
+    padding-top: 8px;
+}
+
+.popup-menu .calendar-time-current-date {
+    padding: 5px 30px 8px;
+}
+
+.calendar-holiday-details {
+    background-color: #eaf4fc;
+    border: 1px solid #aecbe1;
+    border-radius: 10px;
+    color: #152638;
+    margin: 0 8px 6px;
+    padding: 8px 10px;
+    spacing: 10px;
+}
+
+.calendar-holiday-close {
+    background-color: #d8e9f8;
+    border-radius: 7px;
+    color: #152638;
+    padding: 5px 9px;
+}
+
+.calendar-holiday-close:hover,
+.calendar-holiday-close:focus {
+    background-color: #c2dff4;
+}
+
 .popup-menu .sound-switch-button {
     height: 0;
     width: 0;
