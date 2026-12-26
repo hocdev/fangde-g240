@@ -1,5 +1,6 @@
 
 #include <glib.h>
+#include <glib/gi18n.h>
 #include "st.h"
 
 #include "common.h"
@@ -855,7 +856,7 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
     swipebox = priv->swipe_box[priv->view_type];
 
     _add_actor (priv->main_box, priv->swipe_box[priv->view_type]);
-    StWidget *legend = st_label_new (_("Top: Gregorian   Bottom: Lunar   ? Holiday"));
+    StWidget *legend = st_label_new (_("Top: Gregorian   Bottom: Lunar   • Holiday"));
     st_widget_set_style_class_name (legend, "calendar-legend");
     _add_actor (priv->main_box, legend);
     clutter_actor_set_name (CLUTTER_ACTOR (swipebox), "calendar-table");
@@ -947,7 +948,7 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
                     if (festival != NULL)
                     {
                         g_autofree gchar *solar_date = g_date_time_format (date, "%d/%m/%Y");
-                        g_autofree gchar *details = g_strdup_printf (_("%s\nGregorian: %s ? Lunar day: %s"),
+                        g_autofree gchar *details = g_strdup_printf (_("%s\nGregorian: %s\nLunar day: %s"),
                                                                       festival, solar_date, lunar);
                         applet_calendar_item_set_festival (APPLET_CALENDAR_ITEM (daybtn), details);
                     }

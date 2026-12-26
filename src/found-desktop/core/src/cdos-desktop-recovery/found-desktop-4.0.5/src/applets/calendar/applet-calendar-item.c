@@ -282,6 +282,8 @@ show_festival_details (ClutterActor *actor, ClutterEvent *event, gpointer data)
 
     GtkWidget *dialog = gtk_message_dialog_new (NULL, 0, GTK_MESSAGE_INFO,
                                                GTK_BUTTONS_CLOSE, "%s", _("Holiday"));
+    gtk_window_set_position (GTK_WINDOW (dialog), GTK_WIN_POS_CENTER);
+    gtk_window_set_keep_above (GTK_WINDOW (dialog), TRUE);
     gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (dialog), "%s",
                                               (const gchar *)data);
     g_signal_connect (dialog, "response", G_CALLBACK (gtk_widget_destroy), NULL);
