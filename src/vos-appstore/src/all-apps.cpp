@@ -854,9 +854,9 @@ protected:
         maximizeButton->setToolTip(title);
         maximizeButton->setAccessibleName(title);
         maximizeButton->setStyleSheet(restored ? QString() : QStringLiteral(
-            "QPushButton { background: url(:/image/new_max_restore.svg) center no-repeat; }"
-            "QPushButton:hover { background-color: #eaeaea; border-radius: 6px; }"
-            "QPushButton:pressed { background-color: #cacaca; }"));
+            "QPushButton { background: url(\"/usr/share/icons/Found/actions/16/window-restore-symbolic.png\") center no-repeat; }"
+            "QPushButton:hover { background: rgba(255, 255, 255, 0.58) url(\"/usr/share/icons/Found/actions/16/window-restore-symbolic.png\") center no-repeat; border-radius: 8px; }"
+            "QPushButton:pressed { background: rgba(255, 255, 255, 0.82) url(\"/usr/share/icons/Found/actions/16/window-restore-symbolic.png\") center no-repeat; border-radius: 8px; }"));
     }
     bool eventFilter(QObject *object, QEvent *event) override
     {

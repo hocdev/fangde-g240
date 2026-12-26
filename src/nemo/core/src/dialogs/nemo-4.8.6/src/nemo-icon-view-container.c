@@ -731,12 +731,12 @@ lay_down_icons_horizontal (NemoIconContainer *container,
     EelDRect text_bounds;
     double line_width;
     double grid_width;
-    double max_text_width, max_icon_width;
+    double max_text_width, max_icon_width, max_beside_height;
     int icon_width;
     int i;
     int num_columns;
     double ppu;
-    int icon_text_gap, column_gap, row_gap;
+    int icon_text_gap, column_gap, row_gap, beside_row_gap;
     int device_canvas_width;
     GtkAllocation allocation;
     gint icon_size, text_size, use_size;
@@ -752,12 +752,13 @@ lay_down_icons_horizontal (NemoIconContainer *container,
 
     /* Lay out icons a line at a time. */
     canvas_width = nemo_icon_container_get_canvas_width (container, allocation);
-    max_icon_width = max_text_width = 0.0;
+    max_icon_width = max_text_width = max_beside_height = 0.0;
 
     ppu = EEL_CANVAS (container)->pixels_per_unit;
     icon_text_gap = floor (ICON_TEXT_GAP / ppu);
     column_gap = floor (COLUMN_GAP / ppu);
     row_gap = floor (ROW_GAP / ppu);
+    beside_row_gap = MAX (row_gap, (int) floor (12 / ppu));
 
     device_canvas_width = floor (canvas_width * ppu);
     icon_size = nemo_get_icon_size_for_zoom_level (container->details->zoom_level);
@@ -770,6 +771,7 @@ lay_down_icons_horizontal (NemoIconContainer *container,
     }
     icon_size /= ppu;
     if (container->details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE) {
+        max_beside_height = icon_size;
         /* Would it be worth caching these bounds for the next loop? */
         for (p = icons; p != NULL; p = p->next) {
             icon = p->data;
@@ -779,6 +781,7 @@ lay_down_icons_horizontal (NemoIconContainer *container,
 
             text_bounds = nemo_icon_canvas_item_get_text_rectangle (icon->item, TRUE);
             max_text_width = MAX (max_text_width, ceil (text_bounds.x1 - text_bounds.x0));
+            max_beside_height = MAX (max_beside_height, ceil (text_bounds.y1 - text_bounds.y0));
         }
 
         grid_width = max_icon_width + max_text_width + column_gap + 20;
@@ -813,7 +816,7 @@ lay_down_icons_horizontal (NemoIconContainer *container,
         /* If this icon doesn't fit, it's time to lay out the line that's queued up. */
         if (line_start != p && line_width + icon_width >= canvas_width ) {
             if (container->details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE) {
-                y += row_gap;
+                y += beside_row_gap;
             } else {
                 /* Advance to the baseline. */
                 y += icon_text_gap + icon_size;
@@ -822,7 +825,7 @@ lay_down_icons_horizontal (NemoIconContainer *container,
             lay_down_one_line (container, line_start, p, y, icon_size, positions, FALSE, column_gap);
 
             if (container->details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE) {
-                y += row_gap + icon_size;
+                y += beside_row_gap + max_beside_height;
             } else {
                 /* Advance to next line. */
                 y += container->details->fixed_text_height + row_gap;
@@ -853,7 +856,7 @@ lay_down_icons_horizontal (NemoIconContainer *container,
     /* Lay down that last line of icons. */
     if (line_start != NULL) {
             if (container->details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE) {
-                y += row_gap;
+                y += beside_row_gap;
             } else {
                 /* Advance to the baseline. */
                 y += icon_text_gap + icon_size;
@@ -1518,7 +1521,8 @@ nemo_icon_view_container_update_icon (NemoIconContainer *container,
                                                      &has_open_window,
                                                      visible);
 
-    if (container->details->forced_icon_size > 0) {
+    if (container->details->forced_icon_size > 0 ||
+        !nemo_icon_container_get_is_desktop (container)) {
         gint scale_factor;
 
         scale_factor = gtk_widget_get_scale_factor (GTK_WIDGET (container));

@@ -40,9 +40,15 @@ window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar but
     background-color: rgba(255, 255, 255, 0.82);
 }
 
-window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton.close:hover {
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton.close:hover,
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton.close:active {
     background-color: #e84a5f;
     color: #ffffff;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton.close:hover image,
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton.close:active image {
+    -gtk-icon-source: url("file:///usr/share/icons/FoundDark/actions/16/window-close-symbolic.png");
 }
 
 /* Inline navigation, path, and search bar inside the content card below tabs */

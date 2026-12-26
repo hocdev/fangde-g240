@@ -1888,6 +1888,9 @@ button.titlebutton { text-shadow: 0 1px rgba(255, 255, 255, 0.769231); -gtk-icon
 
 button.titlebutton:not(.appmenu) { border-radius: 9999px; padding: 6px; margin: 0 2px; min-width: 0; min-height: 0; }
 
+button.titlebutton.close:hover, button.titlebutton.close:active { background-color: #e84a5f; background-image: none; border-color: transparent; color: #ffffff; }
+button.titlebutton.close:hover image, button.titlebutton.close:active image { -gtk-icon-source: url("file:///usr/share/icons/FoundDark/actions/16/window-close-symbolic.png"); }
+
 button.titlebutton:backdrop { -gtk-icon-shadow: none; }
 
 .selection-mode headerbar button.titlebutton, .selection-mode .titlebar button.titlebutton, headerbar.selection-mode button.titlebutton, .titlebar.selection-mode button.titlebutton { text-shadow: 0 -1px rgba(0, 0, 0, 0.559216); -gtk-icon-shadow: 0 -1px rgba(0, 0, 0, 0.559216); }

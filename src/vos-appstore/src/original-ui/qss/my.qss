@@ -28,43 +28,43 @@ QWidget#right_body_widget{
     border-bottom-right-radius: 6px;
 }
 
-/* Close window button */
+/* Close window button (shared system icon) */
 QPushButton#close_pushButton,QPushButton#task_manager_close_pushButton,QPushButton#set_close_pushButton{
-    background: url(":/image/new_close_normal.svg") center no-repeat;
+    background: url("/usr/share/icons/Found/actions/16/window-close-symbolic.png") center no-repeat;
 }
 QPushButton#close_pushButton:hover,QPushButton#task_manager_close_pushButton:hover,QPushButton#set_close_pushButton:hover{
-    border-radius: 6px;
-    background: #D63727 url(":/image/new_close_hover_click.svg") center no-repeat;
+    border-radius: 8px;
+    background: #e84a5f url("/usr/share/icons/FoundDark/actions/16/window-close-symbolic.png") center no-repeat;
 }
 QPushButton#close_pushButton:pressed,QPushButton#task_manager_close_pushButton:pressed,QPushButton#set_close_pushButton:pressed{
-    border-radius: 6px;
-    background: #C42B1C url(":/image/new_close_hover_click.svg") center no-repeat;
+    border-radius: 8px;
+    background: #d6374b url("/usr/share/icons/FoundDark/actions/16/window-close-symbolic.png") center no-repeat;
 }
 
-/* Maximize window button */
+/* Maximize window button (shared system icon) */
 QPushButton#max_pushButton{
-    background: url(":/image/new_max.svg") center no-repeat;
+    background: url("/usr/share/icons/Found/actions/16/window-maximize-symbolic.png") center no-repeat;
 }
 QPushButton#max_pushButton:hover{
-    border-radius: 6px;
-    background: #EAEAEA url(":/image/new_max.svg") center no-repeat;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.58) url("/usr/share/icons/Found/actions/16/window-maximize-symbolic.png") center no-repeat;
 }
 QPushButton#max_pushButton:pressed{
-    border-radius: 6px;
-    background: #CACACA url(":/image/new_max.svg") center no-repeat;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.82) url("/usr/share/icons/Found/actions/16/window-maximize-symbolic.png") center no-repeat;
 }
 
-/* Minimize window button */
+/* Minimize window button (shared system icon) */
 QPushButton#min_pushButton{
-    background: url(":/image/new_min.svg") center no-repeat;
+    background: url("/usr/share/icons/Found/actions/16/window-minimize-symbolic.png") center no-repeat;
 }
 QPushButton#min_pushButton:hover{
-    border-radius: 6px;
-    background: #EAEAEA url(":/image/new_min.svg") center no-repeat;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.58) url("/usr/share/icons/Found/actions/16/window-minimize-symbolic.png") center no-repeat;
 }
 QPushButton#min_pushButton:pressed{
-    border-radius: 6px;
-    background: #CACACA url(":/image/new_min.svg") center no-repeat;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.82) url("/usr/share/icons/Found/actions/16/window-minimize-symbolic.png") center no-repeat;
 }
 
 /* Menu button (menu_pushButton) */
