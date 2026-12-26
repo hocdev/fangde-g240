@@ -1184,7 +1184,7 @@ private:
         const int bw = 200;
         const int bh = qMax(64, int(double(bw) * screenSize.height() / qMax(1, screenSize.width())));
         const QFileInfo fi(path);
-        const QString cachePath = QDir::tempPath() + QStringLiteral("/vos-mica-%1-%2x%3.png")
+        const QString cachePath = QDir::tempPath() + QStringLiteral("/vos-mica-v2-%1-%2x%3.png")
             .arg(QString::number(qHash(path + QString::number(fi.lastModified().toSecsSinceEpoch())), 16))
             .arg(bw).arg(bh);
         if (QFile::exists(cachePath)) {
@@ -1198,10 +1198,23 @@ private:
         }
 
         QImageReader reader(path);
-        reader.setScaledSize(QSize(bw, bh));
+        QSize origSize = reader.size();
+        if (origSize.isValid() && origSize.width() > 0 && origSize.height() > 0) {
+            reader.setScaledSize(origSize.scaled(bw, bh, Qt::KeepAspectRatioByExpanding));
+        } else {
+            reader.setScaledSize(QSize(bw, bh));
+        }
         QImage img = reader.read();
         if (img.isNull()) img = QIcon(path).pixmap(bw, bh).toImage();
         if (img.isNull()) return {};
+        if (img.width() > bw || img.height() > bh) {
+            const int cx = qMax(0, (img.width() - bw) / 2);
+            const int cy = qMax(0, (img.height() - bh) / 2);
+            img = img.copy(cx, cy, qMin(bw, img.width()), qMin(bh, img.height()));
+        }
+        if (img.width() != bw || img.height() != bh) {
+            img = img.scaled(bw, bh, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        }
 
         img = img.convertToFormat(QImage::Format_ARGB32);
         for (int pass = 0; pass < 3; ++pass) boxBlurImage(img, 7);

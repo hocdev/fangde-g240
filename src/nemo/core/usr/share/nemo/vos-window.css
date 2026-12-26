@@ -505,3 +505,150 @@ window.nemo-window:not(.nemo-desktop-window) .vos-recent-empty {
     color: #7c8b9a;
     font-size: 12px;
 }
+
+/* File Management Preferences dialog: synced rounded corners + Mica backdrop */
+dialog.vos-preferences-dialog.background,
+window.vos-preferences-dialog.background {
+    background-color: transparent;
+    background-image: none;
+    border-radius: 10px;
+    color: #1b2c3d;
+}
+
+dialog.vos-preferences-dialog decoration,
+window.vos-preferences-dialog decoration {
+    border-radius: 10px;
+}
+
+dialog.vos-preferences-dialog headerbar,
+dialog.vos-preferences-dialog headerbar:backdrop,
+window.vos-preferences-dialog headerbar,
+window.vos-preferences-dialog headerbar:backdrop {
+    background-color: transparent;
+    background-image: none;
+    color: #18293a;
+    border: none;
+    box-shadow: none;
+    border-radius: 10px 10px 0 0;
+    min-height: 40px;
+    padding: 4px 10px;
+}
+
+dialog.vos-preferences-dialog headerbar button.titlebutton,
+window.vos-preferences-dialog headerbar button.titlebutton {
+    background-color: transparent;
+    background-image: none;
+    color: #24374a;
+    border: none;
+    border-radius: 8px;
+    box-shadow: none;
+    min-width: 30px;
+    min-height: 30px;
+}
+
+dialog.vos-preferences-dialog headerbar button.titlebutton:hover,
+window.vos-preferences-dialog headerbar button.titlebutton:hover {
+    background-color: rgba(255, 255, 255, 0.58);
+}
+
+dialog.vos-preferences-dialog headerbar button.titlebutton.close:hover,
+dialog.vos-preferences-dialog headerbar button.titlebutton.close:active,
+window.vos-preferences-dialog headerbar button.titlebutton.close:hover,
+window.vos-preferences-dialog headerbar button.titlebutton.close:active {
+    background-color: #e84a5f;
+    color: #ffffff;
+}
+
+dialog.vos-preferences-dialog headerbar button.titlebutton.close:hover image,
+dialog.vos-preferences-dialog headerbar button.titlebutton.close:active image,
+window.vos-preferences-dialog headerbar button.titlebutton.close:hover image,
+window.vos-preferences-dialog headerbar button.titlebutton.close:active image {
+    -gtk-icon-source: url("file:///usr/share/icons/FoundDark/actions/16/window-close-symbolic.png");
+}
+
+dialog.vos-preferences-dialog box,
+dialog.vos-preferences-dialog scrolledwindow,
+dialog.vos-preferences-dialog viewport,
+dialog.vos-preferences-dialog stacksidebar,
+dialog.vos-preferences-dialog stacksidebar list,
+dialog.vos-preferences-dialog list,
+window.vos-preferences-dialog box,
+window.vos-preferences-dialog scrolledwindow,
+window.vos-preferences-dialog viewport,
+window.vos-preferences-dialog stacksidebar,
+window.vos-preferences-dialog stacksidebar list,
+window.vos-preferences-dialog list {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+}
+
+dialog.vos-preferences-dialog .file-management-sidebar-box,
+dialog.vos-preferences-dialog .file-management-sidebar-box list,
+dialog.vos-preferences-dialog stacksidebar,
+window.vos-preferences-dialog .file-management-sidebar-box,
+window.vos-preferences-dialog .file-management-sidebar-box list,
+window.vos-preferences-dialog stacksidebar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+}
+
+dialog.vos-preferences-dialog .file-management-sidebar-box row,
+dialog.vos-preferences-dialog stacksidebar row,
+window.vos-preferences-dialog .file-management-sidebar-box row,
+window.vos-preferences-dialog stacksidebar row {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    margin: 2px 0;
+    color: #24374a;
+    outline-style: none;
+}
+
+dialog.vos-preferences-dialog .file-management-sidebar-box row:hover,
+dialog.vos-preferences-dialog stacksidebar row:hover,
+window.vos-preferences-dialog .file-management-sidebar-box row:hover,
+window.vos-preferences-dialog stacksidebar row:hover {
+    background-color: rgba(255, 255, 255, 0.42);
+    color: #142638;
+}
+
+dialog.vos-preferences-dialog .file-management-sidebar-box row:selected,
+dialog.vos-preferences-dialog .file-management-sidebar-box row:selected:focus,
+dialog.vos-preferences-dialog stacksidebar row:selected,
+dialog.vos-preferences-dialog stacksidebar row:selected:focus,
+window.vos-preferences-dialog .file-management-sidebar-box row:selected,
+window.vos-preferences-dialog .file-management-sidebar-box row:selected:focus,
+window.vos-preferences-dialog stacksidebar row:selected,
+window.vos-preferences-dialog stacksidebar row:selected:focus {
+    background-color: rgba(255, 255, 255, 0.88);
+    background-image: none;
+    color: #142638;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+dialog.vos-preferences-dialog .file-management-sidebar-box row:selected label,
+dialog.vos-preferences-dialog .file-management-sidebar-box row:selected image,
+window.vos-preferences-dialog .file-management-sidebar-box row:selected label,
+window.vos-preferences-dialog .file-management-sidebar-box row:selected image {
+    color: #142638;
+}
+
+dialog.vos-preferences-dialog separator,
+window.vos-preferences-dialog separator {
+    background-color: transparent;
+    min-width: 1px;
+}
+
+dialog.vos-preferences-dialog stack,
+window.vos-preferences-dialog stack {
+    background-color: rgba(255, 255, 255, 0.68);
+    background-image: none;
+    border: none;
+    border-top-left-radius: 12px;
+    border-bottom-right-radius: 10px;
+}

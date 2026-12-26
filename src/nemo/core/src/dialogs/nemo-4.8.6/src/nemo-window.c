@@ -765,9 +765,34 @@ vos_mica_ensure_surface (gint target_w, gint target_h)
 		return NULL;
 	}
 
-	small_pb = gdk_pixbuf_new_from_file_at_scale (path, bw, bh, FALSE, NULL);
-	if (small_pb == NULL) {
+	/* Load preserving aspect ratio so SVGs (e.g. 16:9 default.svg on 16:10 screen)
+	 * never get letterboxed with transparent black top/bottom bars by librsvg,
+	 * then center-crop (cover) to match the monitor aspect ratio. */
+	g_autoptr (GdkPixbuf) raw_pb = gdk_pixbuf_new_from_file_at_scale (path, bw * 2, bh * 2, TRUE, NULL);
+	if (raw_pb == NULL) {
 		return NULL;
+	}
+	{
+		int rw = gdk_pixbuf_get_width (raw_pb);
+		int rh = gdk_pixbuf_get_height (raw_pb);
+		if (rw <= 0 || rh <= 0) {
+			return NULL;
+		}
+		double target_aspect = (double) target_w / MAX (1, target_h);
+		double src_aspect = (double) rw / rh;
+		int cx = 0, cy = 0, cw = rw, ch = rh;
+		if (src_aspect > target_aspect) {
+			cw = MAX (1, (int) (rh * target_aspect + 0.5));
+			cx = (rw - cw) / 2;
+		} else if (src_aspect < target_aspect) {
+			ch = MAX (1, (int) (rw / target_aspect + 0.5));
+			cy = (rh - ch) / 2;
+		}
+		g_autoptr (GdkPixbuf) cropped = gdk_pixbuf_new_subpixbuf (raw_pb, cx, cy, cw, ch);
+		small_pb = gdk_pixbuf_scale_simple (cropped, bw, bh, GDK_INTERP_BILINEAR);
+		if (small_pb == NULL) {
+			return NULL;
+		}
 	}
 
 	if (!gdk_pixbuf_get_has_alpha (small_pb)) {
@@ -817,6 +842,7 @@ vos_mica_ensure_surface (gint target_w, gint target_h)
 	cairo_t *cr = cairo_create (scaled);
 	cairo_scale (cr, (double) target_w / w, (double) target_h / h);
 	cairo_set_source_surface (cr, small_surf, 0, 0);
+	cairo_pattern_set_extend (cairo_get_source (cr), CAIRO_EXTEND_PAD);
 	cairo_pattern_set_filter (cairo_get_source (cr), CAIRO_FILTER_BILINEAR);
 	cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
 	cairo_paint (cr);
@@ -850,7 +876,7 @@ vos_mica_draw_backdrop_cb (GtkWidget *widget,
 			   cairo_t   *cr,
 			   gpointer   user_data)
 {
-	NemoWindow *window = NEMO_WINDOW (user_data);
+	GtkWindow *win = GTK_WINDOW (user_data);
 	GdkWindow *gdk_win;
 	GdkDisplay *display;
 	GdkMonitor *monitor;
@@ -862,7 +888,7 @@ vos_mica_draw_backdrop_cb (GtkWidget *widget,
 	double r_top, r_bot;
 	cairo_surface_t *surf;
 
-	if (window->details->disable_chrome) {
+	if (NEMO_IS_WINDOW (win) && NEMO_WINDOW (win)->details->disable_chrome) {
 		return FALSE;
 	}
 
@@ -873,7 +899,7 @@ vos_mica_draw_backdrop_cb (GtkWidget *widget,
 		return FALSE;
 	}
 
-	gdk_win = gtk_widget_get_window (GTK_WIDGET (window));
+	gdk_win = gtk_widget_get_window (GTK_WIDGET (win));
 	if (gdk_win == NULL) {
 		return FALSE;
 	}
@@ -885,7 +911,7 @@ vos_mica_draw_backdrop_cb (GtkWidget *widget,
 	}
 	gdk_monitor_get_geometry (monitor, &geo);
 	gdk_window_get_origin (gdk_win, &wx, &wy);
-	gtk_widget_translate_coordinates (widget, GTK_WIDGET (window), 0, 0, &tx, &ty);
+	gtk_widget_translate_coordinates (widget, GTK_WIDGET (win), 0, 0, &tx, &ty);
 	gtk_widget_get_allocation (widget, &alloc);
 
 	maximized = (gdk_window_get_state (gdk_win) & GDK_WINDOW_STATE_MAXIMIZED) != 0;
@@ -974,6 +1000,35 @@ vos_mica_configure_cb (GtkWidget         *widget,
 		st->redraw_source_id = g_timeout_add (48, vos_mica_deferred_redraw_cb, st);
 	}
 	return FALSE;
+}
+
+void
+nemo_window_attach_vos_mica (GtkWindow *window,
+                             GtkWidget *header,
+                             GtkWidget *body)
+{
+	GdkScreen *screen;
+	GdkVisual *visual;
+
+	g_return_if_fail (GTK_IS_WINDOW (window));
+
+	screen = gtk_widget_get_screen (GTK_WIDGET (window));
+	visual = gdk_screen_get_rgba_visual (screen);
+	if (visual != NULL && gdk_screen_is_composited (screen)) {
+		gtk_widget_set_visual (GTK_WIDGET (window), visual);
+	}
+
+	vos_mica_update_theme_flag (gtk_widget_get_settings (GTK_WIDGET (window)));
+	if (header != NULL) {
+		g_signal_connect (header, "draw",
+				  G_CALLBACK (vos_mica_draw_backdrop_cb), window);
+	}
+	if (body != NULL) {
+		g_signal_connect (body, "draw",
+				  G_CALLBACK (vos_mica_draw_backdrop_cb), window);
+	}
+	g_signal_connect (window, "configure-event",
+			  G_CALLBACK (vos_mica_configure_cb), NULL);
 }
 
 static void
