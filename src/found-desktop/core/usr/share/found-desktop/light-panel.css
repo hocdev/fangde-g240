@@ -14,17 +14,205 @@
     -vos-light-panel-icon: 1;
 }
 
+/* The bundled theme supplies dark PNGs for pinned and running apps.
+ * Reset the image as well as the color, keeping the normal icon bounds. */
+#panel.light-panel .window-list-app-button,
+#panel.light-panel .window-list-pinned-button,
+#panel.light-panel .window-list-item-box-none {
+    background-image: none;
+    border-radius: 8px;
+    margin: 3px 0;
+}
+
+#panel.light-panel .window-list-item-box-one,
+#panel.light-panel .window-list-item-box-two,
+#panel.light-panel .window-list-item-box-more {
+    background: rgba(255, 255, 255, 0.26);
+    border-radius: 8px;
+    box-shadow: inset 0 -2px 0 #42729b;
+}
+
+#panel.light-panel .window-list-item-box-one-active,
+#panel.light-panel .window-list-item-box-two-active,
+#panel.light-panel .window-list-item-box-more-active {
+    background: rgba(255, 255, 255, 0.60);
+    box-shadow: inset 0 -2px 0 #0076cb;
+}
+
 #panel.light-panel .applet-box:hover,
 #panel.light-panel .applet-box-systray:hover,
 #panel.light-panel .show-desktop-box:hover,
+#panel.light-panel .window-list-app-button:hover,
 #panel.light-panel .window-list-pinned-button:hover,
 #panel.light-panel .window-list-item-box-none:hover {
-    background-color: rgba(255, 255, 255, 0.48);
+    background: rgba(255, 255, 255, 0.48);
     border-radius: 8px;
 }
 
+/* Window previews are attached to the desktop UI group, outside the panel. */
+.switcher-list-box .switcher-list .item-box,
+.switcher-list-box:vertical {
+    background-color: rgba(240, 248, 255, 0.97) !important;
+    border: 1px solid rgba(86, 120, 148, 0.30);
+    border-radius: 9px;
+}
+
+.switcher-list-box .switcher-list .item-box:hover,
+.switcher-list-box:vertical .item-box:hover {
+    background-color: #deeffc !important;
+}
+
+.switcher-list-box .thumbnail-title-label {
+    color: #152638 !important;
+}
+
+/* Shell applets attach menus and tooltips to the desktop UI group. */
+.popup-menu,
+.popup-menu.popup-contextmenu,
+.popup-menu.window-list-context-menu,
+.tooltip,
+#Tooltip {
+    background-color: rgba(240, 248, 255, 0.97) !important;
+    border: 1px solid rgba(86, 120, 148, 0.30);
+    border-radius: 9px;
+    color: #152638 !important;
+}
+
+.popup-menu .popup-menu-item,
+.popup-menu .popup-menu-item-label,
+.popup-menu .popup-menu-icon {
+    color: #152638 !important;
+}
+
+.popup-menu .popup-menu-item:active,
+.popup-menu .popup-submenu-menu-item:open {
+    background-color: #deeffc !important;
+}
+
+.popup-menu .popup-menu-item:insensitive,
+.popup-menu .popup-menu-item:insensitive .popup-menu-item-label {
+    color: #52677a !important;
+}
+
+.popup-menu.menu-box-pointer {
+    background-color: #f4f9fe !important;
+    border-radius: 14px;
+}
+
+.popup-menu.menu-box-pointer .menu-main-box {
+    height: 540px !important;
+    width: 390px !important;
+}
+
+.menu-main-box .main-right-panel {
+    width: 334px;
+}
+
+.menu-main-box .main-left-panel {
+    background-color: #e6f1fb;
+    border: 0 solid #cbddeb;
+    border-right: 1px solid #cbddeb;
+    border-radius: 13px 0 0 13px;
+}
+
+.menu-main-box .menu-search-entry {
+    border: 1px solid #b6ccdf;
+    border-radius: 9px;
+    padding: 8px 10px;
+}
+
+.menu-main-box .menu-search-entry:focus {
+    border-color: #4b8cc4;
+}
+
+.menu-main-box .menu-app-button:horizontal {
+    height: 34px;
+    padding: 3px 0;
+    border-radius: 8px;
+}
+
+.menu-main-box .menu-app-button:horizontal StIcon {
+    margin-left: 12px;
+}
+
+.menu-main-box .menu-category-head {
+    height: 24px;
+    padding: 3px 0;
+    color: #435f77;
+}
+
+.menu-main-box StScrollView.vfade {
+    -st-vfade-offset: 18px;
+}
+
+.menu-main-box StScrollBar {
+    width: 6px;
+}
+
+.menu-main-box .menu-shortcut-button StIcon,
+.menu-main-box .menu-search-entry StIcon {
+    -vos-light-panel-icon: 1;
+}
+
+.popup-menu .calendar-day-base,
+.popup-menu .calendar-lunar,
+.popup-menu .calendar-month-label,
+.popup-menu .calendar-day-heading,
+.popup-menu .datemenu-date-label,
+.popup-menu .applet-notification-title,
+.popup-menu .menu-app-button,
+.popup-menu .menu-shortcut-button,
+.popup-menu .menu-apps-list StLabel,
+.popup-menu .menu-search-results-list StLabel,
+.popup-menu .menu-search-entry,
+.popup-menu .sound-subtitle,
+.popup-menu .sound-device-icon,
+.popup-menu .sound-mute-icon {
+    color: #152638 !important;
+}
+
+.popup-menu .calendar-other-month-day,
+.popup-menu .calendar-other-month-day .calendar-lunar {
+    color: #52677a !important;
+}
+
+.popup-menu .calendar-today,
+.popup-menu .calendar-today .calendar-lunar {
+    color: #fff !important;
+}
+
+.popup-menu .calendar-day-base:hover,
+.popup-menu .menu-app-button:hover,
+.popup-menu .menu-app-button:focus,
+.popup-menu .menu-shortcut-button:hover,
+.popup-menu .menu-shortcut-button:focus,
+.popup-menu .main-left-panel-expand,
+.popup-menu .menu-search-entry {
+    background-color: #deeffc !important;
+}
+
+.popup-menu .calendar-today:hover {
+    background-color: #007aff !important;
+}
+
+.popup-menu .toggle-switch-us,
+.popup-menu .sound-radio-us {
+    border: 1px solid #52677a;
+}
+
+.popup-menu .sound-radio-us {
+    border-radius: 8px;
+}
+
+.popup-menu .toggle-switch-us:checked,
+.popup-menu .sound-radio-us:checked {
+    background-color: #236db5;
+}
+
 #panel.light-panel .applet-box:active,
-#panel.light-panel .applet-box-systray:active {
-    background-color: rgba(255, 255, 255, 0.68);
+#panel.light-panel .applet-box-systray:active,
+#panel.light-panel .window-list-app-button:click,
+#panel.light-panel .window-list-pinned-button:click {
+    background: rgba(255, 255, 255, 0.68);
     border-radius: 8px;
 }

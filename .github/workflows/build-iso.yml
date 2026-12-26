@@ -476,6 +476,16 @@ jobs:
           kernel=$(find /boot -name 'vmlinuz-*-amd64' -printf '%f\n' | sort -V | tail -n 1)
           test -n "$kernel"
           version=${kernel#vmlinuz-}
+          # Some ALSA packages shipped a duplicate label and a dangling jump.
+          alsa_rules=/usr/lib/udev/rules.d/90-alsa-restore.rules
+          if test -f "$alsa_rules" && grep -q 'GOTO="alsa_restore_std"' "$alsa_rules" &&
+             ! grep -q '^LABEL="alsa_restore_std"$' "$alsa_rules" &&
+             test "$(grep -c '^LABEL="alsa_restore_go"$' "$alsa_rules")" -eq 2; then
+            mkdir -p /etc/udev/rules.d
+            tac "$alsa_rules" | sed '0,/^LABEL="alsa_restore_go"$/s//LABEL="alsa_restore_std"/' | tac \
+              > /etc/udev/rules.d/90-alsa-restore.rules
+            udevadm verify /etc/udev/rules.d/90-alsa-restore.rules
+          fi
           update-initramfs -u -k "$version"
           contents=$(lsinitramfs "/boot/initrd.img-$version")
           for asset in voslogo.plymouth voslogo.script voslogo/VOS.png; do

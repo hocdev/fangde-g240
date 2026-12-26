@@ -593,23 +593,22 @@ header_func (GtkListBoxRow *row,
     {
       gtk_list_box_row_set_header (row, NULL);
     }
-  gboolean support_enabled = FALSE;
-  g_autoptr(GSettings) session_support_settings = NULL;
+}
 
-  session_support_settings = g_settings_new ("org.cdos.desktop.session");
-  if (g_settings_has_key (session_support_settings, "support-performance-mode"))
-    support_enabled = g_settings_get_boolean (session_support_settings, "support-performance-mode");
-  if (support_enabled == FALSE && g_strcmp0 (before_data->id, "performance-mode") == 0)
-  {
-      gtk_widget_set_visible (GTK_WIDGET (before),  FALSE);
-  }
-  const char *desktop_type;
-  desktop_type = g_getenv ("XDG_CURRENT_DESKTOP");
-  if (g_strcmp0 (desktop_type, "CDOS") !=0 && g_strcmp0 (before_data->id, "display") == 0)
-  {
-    gtk_widget_set_visible (GTK_WIDGET (before), FALSE);
-  }
-
+/* Changing another row during header layout re-enters GtkListBox insertion. */
+static CcPanelVisibility
+session_visibility (const gchar *id, CcPanelVisibility visibility)
+{
+  if (g_str_equal (id, "performance-mode"))
+    {
+      g_autoptr(GSettings) session = g_settings_new ("org.cdos.desktop.session");
+      if (!g_settings_has_key (session, "support-performance-mode") ||
+          !g_settings_get_boolean (session, "support-performance-mode"))
+        return CC_PANEL_HIDDEN;
+    }
+  if (g_str_equal (id, "display") && g_strcmp0 (g_getenv ("XDG_CURRENT_DESKTOP"), "CDOS") != 0)
+    return CC_PANEL_HIDDEN;
+  return visibility;
 }
 
 /*
@@ -1038,6 +1037,7 @@ cc_panel_list_add_panel (CcPanelList        *self,
   g_return_if_fail (CC_IS_PANEL_LIST (self));
 
   /* Add the panel to the proper listbox */
+  visibility = session_visibility (id, visibility);
   data = row_data_new (category, id, title, description, keywords, icon, visibility, has_sidebar);
   gtk_widget_set_visible (data->row, visibility == CC_PANEL_VISIBLE);
 
@@ -1149,7 +1149,8 @@ cc_panel_list_set_panel_visibility (CcPanelList       *self,
   g_assert (data != NULL);
   g_assert (search_data != NULL);
 
-  data->visibility = visibility;
+  visibility = session_visibility (id, visibility);
+  data->visibility = search_data->visibility = visibility;
 
   /* If this is the currently selected row, and the panel can't be displayed
    * (i.e. visibility != VISIBLE), then select the next possible row */
@@ -1160,7 +1161,7 @@ cc_panel_list_set_panel_visibility (CcPanelList       *self,
     }
 
   gtk_widget_set_visible (data->row, visibility == CC_PANEL_VISIBLE);
-  gtk_widget_set_visible (search_data->row, visibility =! CC_PANEL_HIDDEN);
+  gtk_widget_set_visible (search_data->row, visibility != CC_PANEL_HIDDEN);
 }
 
 void

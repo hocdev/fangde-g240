@@ -673,7 +673,7 @@ nemo_file_new_from_info (NemoDirectory *directory,
 	g_return_val_if_fail (NEMO_IS_DIRECTORY (directory), NULL);
 	g_return_val_if_fail (info != NULL, NULL);
 
-	mime_type = g_file_info_get_content_type (info);
+	mime_type = g_file_info_get_attribute_string (info, G_FILE_ATTRIBUTE_STANDARD_CONTENT_TYPE);
 	if (mime_type &&
 	    strcmp (mime_type, NEMO_SAVED_SEARCH_MIMETYPE) == 0) {
 		g_file_info_set_file_type (info, G_FILE_TYPE_DIRECTORY);
@@ -2413,9 +2413,10 @@ update_info_internal (NemoFile *file,
 		}
 	}
 
+	/* Virtual locations may provide only a subset of standard attributes. */
 	changed |= nemo_file_set_display_name (file,
 						  g_file_info_get_display_name (info),
-						  g_file_info_get_edit_name (info),
+						  g_file_info_get_attribute_string (info, G_FILE_ATTRIBUTE_STANDARD_EDIT_NAME),
 						  FALSE);
 
 	file_type = g_file_info_get_file_type (info);
@@ -2448,14 +2449,14 @@ update_info_internal (NemoFile *file,
 		}
 	}
 
-	is_symlink = g_file_info_get_is_symlink (info);
+	is_symlink = g_file_info_get_attribute_boolean (info, G_FILE_ATTRIBUTE_STANDARD_IS_SYMLINK);
 	if (file->details->is_symlink != is_symlink) {
 		changed = TRUE;
 	}
 	file->details->is_symlink = is_symlink;
 
-	is_backup = g_file_info_get_is_backup (info);
-	is_hidden = g_file_info_get_is_hidden (info) || is_backup;
+	is_backup = g_file_info_get_attribute_boolean (info, G_FILE_ATTRIBUTE_STANDARD_IS_BACKUP);
+	is_hidden = g_file_info_get_attribute_boolean (info, G_FILE_ATTRIBUTE_STANDARD_IS_HIDDEN) || is_backup;
 	/* Local GIO can keep a cached .hidden list after a Properties edit. */
 	if (file->details->dot_hidden_change_until != 0) {
 		if (file->details->dot_hidden_value == is_hidden ||
@@ -2686,7 +2687,7 @@ update_info_internal (NemoFile *file,
 		changed = TRUE;
 	}
 
-	sort_order = g_file_info_get_sort_order (info);
+	sort_order = g_file_info_get_attribute_int32 (info, G_FILE_ATTRIBUTE_STANDARD_SORT_ORDER);
 	if (file->details->sort_order != sort_order) {
 		changed = TRUE;
 	}
@@ -2745,7 +2746,7 @@ update_info_internal (NemoFile *file,
 		file->details->thumbnailing_failed = thumbnailing_failed;
 	}
 
-	symlink_name = g_file_info_get_symlink_target (info);
+	symlink_name = g_file_info_get_attribute_byte_string (info, G_FILE_ATTRIBUTE_STANDARD_SYMLINK_TARGET);
 	if (g_strcmp0 (file->details->symlink_name, symlink_name) != 0) {
 		changed = TRUE;
 		g_free (file->details->symlink_name);

@@ -11,7 +11,7 @@
 			         <menuitem name="No Templates" action="No Templates"/>
 				 <placeholder name="New Documents Placeholder"/>
 				 <separator name="After New Documents"/>
-				 <menuitem name="New Empty Document" action="New Empty Document"/>
+				 <menuitem name="New Text Document" action="New Text Document"/>
 			</menu>
 		</placeholder>
 		<placeholder name="Open Placeholder">
