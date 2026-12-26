@@ -407,9 +407,10 @@ update_datetime (AppletCalendarMain *self)
         priv->month = month;
         priv->year = year;
     }
-    datetimeformat = g_strdup_printf("%s:%%M%s",
-                                     priv->is_use_24h ? "%H" : "%p %l",
-                                     priv->need_show_seconds ? ":%S" : "");
+    datetimeformat = g_strdup_printf ("%s:%%M%s%s",
+                                      priv->is_use_24h ? "%H" : "%I",
+                                      priv->need_show_seconds ? ":%S" : "",
+                                      priv->is_use_24h ? "" : " %p");
     timestrtmp = g_date_time_format (now, datetimeformat);
 
     if (priv->date_use_long_format)
