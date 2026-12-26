@@ -1,28 +1,118 @@
-/* Scope the light appearance strictly to file manager browser windows,
- * excluding NemoDesktopWindow and all of its child widgets. */
+/* Luminous pastel glass-inspired File Manager style (scoped strictly to
+ * browser windows, excluding NemoDesktopWindow and all of its child widgets). */
 window.nemo-window:not(.nemo-desktop-window).background {
-    background: linear-gradient(145deg, #d6edf9, #f7e4ed 72%, #e6eff9);
-    color: #192c40;
+    background-color: #dfeefb;
+    background-image: linear-gradient(
+        145deg,
+        #d7ecfc 0%,
+        #f5e2ec 58%,
+        #e1edfb 100%
+    );
+    color: #1b2c3d;
 }
 
+/* Headerbar seamlessly matching the top of the pastel backdrop */
 window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar,
 window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar:backdrop {
-    background: linear-gradient(to right, #d1eafa, #e9e4f3);
-    color: #192c40;
+    background-color: #d7ecfc;
+    background-image: linear-gradient(
+        to right,
+        #d7ecfc 0%,
+        #e5e8f8 58%,
+        #e7e6f5 100%
+    );
+    color: #1b2c3d;
     border: none;
     box-shadow: none;
-    padding: 4px 8px;
+    padding: 6px 10px 4px 10px;
 }
 
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .name-box label {
+    font-weight: 600;
+    color: #18293a;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .primary-toolbar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    margin-top: 2px;
+    margin-bottom: 2px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .toolbar-button,
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton {
+    background-color: transparent;
+    background-image: none;
+    color: #24374a;
+    border: none;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .toolbar-button:hover,
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton:hover {
+    background-color: rgba(255, 255, 255, 0.58);
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .toolbar-button:active,
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .toolbar-button:checked,
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton:active {
+    background-color: rgba(255, 255, 255, 0.82);
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar button.titlebutton.close:hover {
+    background-color: #e84a5f;
+    color: #ffffff;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .path-bar {
+    background-color: rgba(255, 255, 255, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 10px;
+    padding: 0 6px;
+    margin-right: 8px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .path-bar .text-button {
+    color: #1d2f42;
+    border-radius: 7px;
+    padding: 0 6px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .path-bar .text-button:hover {
+    background-color: rgba(255, 255, 255, 0.72);
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .search-box {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    margin-left: 6px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .location-bar,
+window.nemo-window:not(.nemo-desktop-window) headerbar.nemo-window-headerbar .search-bar {
+    background-color: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 10px;
+    color: #1b2c3d;
+    margin-right: 8px;
+}
+
+/* Invisible divider between pastel sidebar and elevated white content card */
 window.nemo-window:not(.nemo-desktop-window) .nemo-window-paned > separator,
 window.nemo-window:not(.nemo-desktop-window) .nemo-window-paned > separator:backdrop {
     background-image: none;
-    background-color: rgba(25, 44, 64, 0.08);
+    background-color: transparent;
     min-width: 1px;
 }
 
+/* Left sidebar with continuous clean selection bar */
 window.nemo-window:not(.nemo-desktop-window) .nemo-places-sidebar {
-    padding: 6px 10px 8px 8px;
+    padding: 6px 8px 10px 8px;
     border: none;
 }
 
@@ -36,69 +126,155 @@ window.nemo-window:not(.nemo-desktop-window) .sidebar .view,
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view:backdrop {
     background-color: transparent;
     background-image: none;
-    color: #25394d;
+    color: #24374a;
 }
 
-window.nemo-window:not(.nemo-desktop-window) .sidebar .view:hover {
-    background-color: rgba(255, 255, 255, 0.45);
-    color: #17324b;
+window.nemo-window:not(.nemo-desktop-window) .sidebar treeview.view:hover {
+    background-color: rgba(255, 255, 255, 0.48);
+    border-radius: 0;
+    color: #152638;
 }
 
-window.nemo-window:not(.nemo-desktop-window) .sidebar .view:selected,
-window.nemo-window:not(.nemo-desktop-window) .sidebar .view:selected:backdrop {
-    background-color: rgba(255, 255, 255, 0.78);
-    color: #17324b;
+window.nemo-window:not(.nemo-desktop-window) .sidebar treeview.view:selected,
+window.nemo-window:not(.nemo-desktop-window) .sidebar treeview.view:selected:focus,
+window.nemo-window:not(.nemo-desktop-window) .sidebar treeview.view:selected:backdrop {
+    background-color: rgba(255, 255, 255, 0.88);
+    border-radius: 0;
+    box-shadow: none;
+    color: #142638;
+    font-weight: 600;
 }
 
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image,
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:backdrop {
-    color: #2f7ae5;
+    color: #3d5064;
 }
 
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:selected,
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:selected:backdrop {
-    color: #1d6fd6;
+    color: #1f7ae0;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view.expander,
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view.expander:backdrop {
+    color: #5b6d80;
 }
 
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view.expander:selected,
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view.expander:selected:hover,
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view.expander:selected:backdrop {
-    color: #17324b;
+    color: #142638;
 }
 
-window.nemo-window:not(.nemo-desktop-window) .view,
-window.nemo-window:not(.nemo-desktop-window) notebook > stack {
-    background-color: #f8fbfe;
-    color: #192c40;
-}
-
-window.nemo-window:not(.nemo-desktop-window) widget.view {
-    background-image: linear-gradient(145deg, #f1fbff, #fff9fc);
-}
-
-window.nemo-window:not(.nemo-desktop-window) .view:selected {
-    background-color: #d7ebfa;
-    color: #17324b;
+/* Elevated luminous white content card without outer frame gap around tabs */
+window.nemo-window:not(.nemo-desktop-window) .nemo-window-paned > grid {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    margin-top: 2px;
 }
 
 window.nemo-window:not(.nemo-desktop-window) .nemo-content-hpaned {
-    background-color: #f8fbfe;
+    background-color: transparent;
 }
 
-window.nemo-window:not(.nemo-desktop-window) .statusbar {
-    background-color: #f8fbfe;
-    background-image: none;
-    color: #4a6075;
-    border-top: 1px solid rgba(25, 44, 64, 0.08);
-    padding: 2px 8px;
-}
-
-window.nemo-window:not(.nemo-desktop-window) notebook > header {
-    background-color: #deedf8;
+window.nemo-window:not(.nemo-desktop-window) notebook {
+    background-color: transparent;
     border: none;
 }
 
+window.nemo-window:not(.nemo-desktop-window) notebook > stack {
+    background-color: #f8fcff;
+    background-image: linear-gradient(
+        152deg,
+        #f8fcff 0%,
+        #fff8fc 60%,
+        #f2f8ff 100%
+    );
+    border: none;
+}
+
+window.nemo-window:not(.nemo-desktop-window) notebook > stack:first-child {
+    border-top-left-radius: 14px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .view {
+    background-color: #f8fcff;
+    color: #1b2c3d;
+}
+
+window.nemo-window:not(.nemo-desktop-window) widget.view {
+    background-color: transparent;
+    background-image: linear-gradient(
+        152deg,
+        #f8fcff 0%,
+        #fff8fc 60%,
+        #f2f8ff 100%
+    );
+}
+
+window.nemo-window:not(.nemo-desktop-window) notebook > stack:first-child widget.view {
+    border-top-left-radius: 14px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .view:selected,
+window.nemo-window:not(.nemo-desktop-window) .nemo-canvas-item:selected {
+    background-color: rgba(31, 122, 224, 0.16);
+    color: #142638;
+    border-radius: 10px;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .nemo-canvas-item:hover {
+    background-color: rgba(31, 122, 224, 0.08);
+    border-radius: 10px;
+}
+
+/* Flush rounded tabs sitting directly on the pastel backdrop, merging into stack */
+window.nemo-window:not(.nemo-desktop-window) notebook > header {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+window.nemo-window:not(.nemo-desktop-window) notebook > header > tabs {
+    background-color: transparent;
+    padding: 0;
+    margin: 0;
+}
+
+window.nemo-window:not(.nemo-desktop-window) notebook > header tab {
+    background-color: transparent;
+    color: #56687a;
+    border: none;
+    box-shadow: none;
+    padding: 6px 14px;
+    margin: 0 4px 0 0;
+    border-radius: 10px 10px 0 0;
+}
+
+window.nemo-window:not(.nemo-desktop-window) notebook > header tab:hover {
+    background-color: rgba(255, 255, 255, 0.50);
+    color: #1b2c3d;
+}
+
 window.nemo-window:not(.nemo-desktop-window) notebook > header tab:checked {
-    background-color: #f8fbfe;
-    border-radius: 9px 9px 0 0;
+    background-color: #f8fcff;
+    color: #142638;
+    font-weight: 600;
+    border: none;
+    box-shadow: none;
+    border-radius: 10px 10px 0 0;
+}
+
+/* Subtle statusbar matching the content card */
+window.nemo-window:not(.nemo-desktop-window) .statusbar {
+    background-color: #f6faff;
+    background-image: none;
+    color: #56687a;
+    border-top: 1px solid rgba(25, 44, 64, 0.06);
+    padding: 3px 10px;
 }
