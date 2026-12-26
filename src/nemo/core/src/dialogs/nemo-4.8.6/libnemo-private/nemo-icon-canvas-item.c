@@ -1588,10 +1588,12 @@ real_map_surface (NemoIconCanvasItem *icon_item)
 			gtk_style_context_get_background_color (style, GTK_STATE_FLAG_ACTIVE, &color);
 		}
 
-		old_pixbuf = temp_pixbuf;
-		temp_pixbuf = eel_create_colorized_pixbuf (temp_pixbuf, &color);
-
-		g_object_unref (old_pixbuf);
+		/* Avoid blacking out icons when the theme uses transparent/translucent selection colors */
+		if (color.alpha >= 0.5) {
+			old_pixbuf = temp_pixbuf;
+			temp_pixbuf = eel_create_colorized_pixbuf (temp_pixbuf, &color);
+			g_object_unref (old_pixbuf);
+		}
 	}
 
     surface = gdk_cairo_surface_create_from_pixbuf (temp_pixbuf,
@@ -2336,6 +2338,9 @@ nemo_icon_canvas_item_get_fixed_text_height_for_layout (NemoIconCanvasItem *item
     }
 
     lines = nemo_icon_container_get_max_layout_lines (container);
+    if (!nemo_icon_container_get_is_desktop (container) && lines > 2) {
+        lines = 2;
+    }
     lines += nemo_icon_container_get_additional_text_line_count (container);
 
     layout = create_label_layout (item, "-");

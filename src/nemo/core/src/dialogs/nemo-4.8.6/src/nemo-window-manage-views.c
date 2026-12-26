@@ -1411,6 +1411,226 @@ maybe_show_interesting_folder_bar (NemoWindowSlot *slot)
     }
 }
 
+static gint
+compare_recent_added (gconstpointer a, gconstpointer b)
+{
+	time_t ta = gtk_recent_info_get_added ((GtkRecentInfo *) a);
+	time_t tb = gtk_recent_info_get_added ((GtkRecentInfo *) b);
+	return (tb > ta) - (tb < ta);
+}
+
+static gint
+compare_recent_modified (gconstpointer a, gconstpointer b)
+{
+	time_t ta = gtk_recent_info_get_modified ((GtkRecentInfo *) a);
+	time_t tb = gtk_recent_info_get_modified ((GtkRecentInfo *) b);
+	return (tb > ta) - (tb < ta);
+}
+
+static void
+home_recent_row_clicked_cb (GtkButton *button,
+			    gpointer   user_data)
+{
+	NemoWindowSlot *slot = NEMO_WINDOW_SLOT (user_data);
+	const gchar *uri = g_object_get_data (G_OBJECT (button), "recent-uri");
+	NemoWindow *window;
+
+	if (uri == NULL || slot == NULL) {
+		return;
+	}
+
+	window = nemo_window_slot_get_window (slot);
+	g_autoptr (GFile) file = g_file_new_for_uri (uri);
+	if (g_file_query_file_type (file, G_FILE_QUERY_INFO_NONE, NULL) == G_FILE_TYPE_DIRECTORY) {
+		nemo_window_slot_open_location (slot, file, 0);
+	} else {
+		gtk_show_uri_on_window (window ? GTK_WINDOW (window) : NULL,
+					uri,
+					GDK_CURRENT_TIME,
+					NULL);
+	}
+}
+
+static void
+populate_home_recent_list (GtkBox *list_box)
+{
+	NemoWindowSlot *slot = g_object_get_data (G_OBJECT (list_box), "nemo-slot");
+	gboolean sort_edited = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (list_box), "sort-edited")) != 0;
+	GtkRecentManager *manager = gtk_recent_manager_get_default ();
+	GList *children, *items, *l;
+	gint added = 0;
+
+	if (slot == NULL) {
+		return;
+	}
+
+	children = gtk_container_get_children (GTK_CONTAINER (list_box));
+	for (l = children; l != NULL; l = l->next) {
+		gtk_widget_destroy (GTK_WIDGET (l->data));
+	}
+	g_list_free (children);
+
+	items = gtk_recent_manager_get_items (manager);
+	items = g_list_sort (items, sort_edited ? compare_recent_modified : compare_recent_added);
+
+	for (l = items; l != NULL && added < 8; l = l->next) {
+		GtkRecentInfo *info = (GtkRecentInfo *) l->data;
+		const gchar *uri = gtk_recent_info_get_uri (info);
+		const gchar *name = gtk_recent_info_get_display_name (info);
+		GIcon *gicon;
+		GtkWidget *btn, *row, *img, *name_lbl, *date_lbl;
+		time_t ts;
+		g_autoptr (GDateTime) dt = NULL;
+		g_autofree gchar *date_str = NULL;
+
+		if (uri == NULL || !gtk_recent_info_exists (info)) {
+			continue;
+		}
+
+		gicon = gtk_recent_info_get_gicon (info);
+		if (gicon != NULL) {
+			img = gtk_image_new_from_gicon (gicon, GTK_ICON_SIZE_DND);
+			g_object_unref (gicon);
+		} else {
+			img = gtk_image_new_from_icon_name ("text-x-generic", GTK_ICON_SIZE_DND);
+		}
+		gtk_image_set_pixel_size (GTK_IMAGE (img), 24);
+
+		name_lbl = gtk_label_new (name ? name : uri);
+		gtk_label_set_xalign (GTK_LABEL (name_lbl), 0.0f);
+		gtk_label_set_ellipsize (GTK_LABEL (name_lbl), PANGO_ELLIPSIZE_END);
+		gtk_widget_set_hexpand (name_lbl, TRUE);
+		gtk_style_context_add_class (gtk_widget_get_style_context (name_lbl), "vos-recent-name");
+
+		ts = sort_edited ? gtk_recent_info_get_modified (info) : gtk_recent_info_get_added (info);
+		dt = g_date_time_new_from_unix_local ((gint64) ts);
+		date_str = dt ? g_date_time_format (dt, "%m/%d/%Y") : g_strdup ("");
+		date_lbl = gtk_label_new (date_str);
+		gtk_label_set_xalign (GTK_LABEL (date_lbl), 1.0f);
+		gtk_style_context_add_class (gtk_widget_get_style_context (date_lbl), "vos-recent-date");
+
+		row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
+		gtk_box_pack_start (GTK_BOX (row), img, FALSE, FALSE, 0);
+		gtk_box_pack_start (GTK_BOX (row), name_lbl, TRUE, TRUE, 0);
+		gtk_box_pack_end (GTK_BOX (row), date_lbl, FALSE, FALSE, 0);
+
+		btn = gtk_button_new ();
+		gtk_button_set_relief (GTK_BUTTON (btn), GTK_RELIEF_NONE);
+		gtk_style_context_add_class (gtk_widget_get_style_context (btn), "vos-recent-row");
+		gtk_container_add (GTK_CONTAINER (btn), row);
+		g_object_set_data_full (G_OBJECT (btn), "recent-uri", g_strdup (uri), g_free);
+		g_signal_connect (btn, "clicked", G_CALLBACK (home_recent_row_clicked_cb), slot);
+
+		gtk_box_pack_start (list_box, btn, FALSE, FALSE, 0);
+		added++;
+	}
+
+	g_list_free_full (items, (GDestroyNotify) gtk_recent_info_unref);
+
+	if (added == 0) {
+		GtkWidget *empty = gtk_label_new (_("No recent files"));
+		gtk_label_set_xalign (GTK_LABEL (empty), 0.0f);
+		gtk_style_context_add_class (gtk_widget_get_style_context (empty), "vos-recent-empty");
+		gtk_box_pack_start (list_box, empty, FALSE, FALSE, 0);
+	}
+
+	gtk_widget_show_all (GTK_WIDGET (list_box));
+}
+
+static void
+home_recent_tab_clicked_cb (GtkButton *button,
+			    gpointer   user_data)
+{
+	GtkBox *list_box = GTK_BOX (user_data);
+	GtkWidget *other = g_object_get_data (G_OBJECT (button), "other-tab");
+	gint sort_edited = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button), "is-edited-tab"));
+
+	gtk_style_context_add_class (gtk_widget_get_style_context (GTK_WIDGET (button)), "active");
+	if (other != NULL) {
+		gtk_style_context_remove_class (gtk_widget_get_style_context (other), "active");
+	}
+	g_object_set_data (G_OBJECT (list_box), "sort-edited", GINT_TO_POINTER (sort_edited));
+	populate_home_recent_list (list_box);
+}
+
+static void
+maybe_show_home_favorites_bar (NemoWindowSlot *slot)
+{
+	NemoWindow *window = nemo_window_slot_get_window (slot);
+	GtkWidget *header;
+	GtkWidget *fav_title;
+	GtkWidget *recent_box;
+	GtkWidget *tabs_box;
+	GtkWidget *tab_added;
+	GtkWidget *tab_edited;
+	GtkWidget *scrolled;
+	GtkWidget *list_box;
+
+	if (window == NULL || NEMO_IS_DESKTOP_WINDOW (window)) {
+		return;
+	}
+	if (slot->location == NULL || !nemo_is_home_directory (slot->location)) {
+		return;
+	}
+
+	/* Clean "Favorites" section label above Home folders */
+	header = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+	gtk_style_context_add_class (gtk_widget_get_style_context (header), "vos-home-section-header");
+	fav_title = gtk_label_new (_("Favorites"));
+	gtk_label_set_xalign (GTK_LABEL (fav_title), 0.0f);
+	gtk_style_context_add_class (gtk_widget_get_style_context (fav_title), "vos-home-favorites-title");
+	gtk_box_pack_start (GTK_BOX (header), fav_title, FALSE, FALSE, 0);
+	gtk_widget_show_all (header);
+	nemo_window_slot_add_extra_location_widget (slot, header);
+
+	/* Bottom "Last Added / Last Edited" recent files panel */
+	recent_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
+	gtk_style_context_add_class (gtk_widget_get_style_context (recent_box), "vos-home-recent");
+
+	tabs_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 12);
+	tab_added = gtk_button_new_with_label (_("Last Added"));
+	tab_edited = gtk_button_new_with_label (_("Last Edited"));
+	gtk_button_set_relief (GTK_BUTTON (tab_added), GTK_RELIEF_NONE);
+	gtk_button_set_relief (GTK_BUTTON (tab_edited), GTK_RELIEF_NONE);
+	gtk_style_context_add_class (gtk_widget_get_style_context (tab_added), "vos-recent-tab");
+	gtk_style_context_add_class (gtk_widget_get_style_context (tab_added), "active");
+	gtk_style_context_add_class (gtk_widget_get_style_context (tab_edited), "vos-recent-tab");
+	gtk_box_pack_start (GTK_BOX (tabs_box), tab_added, FALSE, FALSE, 0);
+	gtk_box_pack_start (GTK_BOX (tabs_box), tab_edited, FALSE, FALSE, 0);
+	gtk_box_pack_start (GTK_BOX (recent_box), tabs_box, FALSE, FALSE, 0);
+
+	list_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+	g_object_set_data (G_OBJECT (list_box), "nemo-slot", slot);
+	g_object_set_data (G_OBJECT (list_box), "sort-edited", GINT_TO_POINTER (0));
+
+	g_object_set_data (G_OBJECT (tab_added), "other-tab", tab_edited);
+	g_object_set_data (G_OBJECT (tab_added), "is-edited-tab", GINT_TO_POINTER (0));
+	g_object_set_data (G_OBJECT (tab_edited), "other-tab", tab_added);
+	g_object_set_data (G_OBJECT (tab_edited), "is-edited-tab", GINT_TO_POINTER (1));
+	g_signal_connect (tab_added, "clicked", G_CALLBACK (home_recent_tab_clicked_cb), list_box);
+	g_signal_connect (tab_edited, "clicked", G_CALLBACK (home_recent_tab_clicked_cb), list_box);
+
+	scrolled = gtk_scrolled_window_new (NULL, NULL);
+	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
+					GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (scrolled), GTK_SHADOW_NONE);
+	gtk_widget_set_size_request (scrolled, -1, 170);
+	gtk_container_add (GTK_CONTAINER (scrolled), list_box);
+	gtk_box_pack_start (GTK_BOX (recent_box), scrolled, TRUE, TRUE, 0);
+
+	populate_home_recent_list (GTK_BOX (list_box));
+
+	g_signal_connect_object (gtk_recent_manager_get_default (),
+				 "changed",
+				 G_CALLBACK (populate_home_recent_list),
+				 list_box,
+				 G_CONNECT_SWAPPED);
+
+	gtk_widget_show_all (recent_box);
+	slot->home_recent_box = recent_box;
+	gtk_box_pack_end (GTK_BOX (slot), recent_box, FALSE, TRUE, 0);
+}
+
 typedef struct {
 	NemoWindowSlot *slot;
 	GCancellable *cancellable;
@@ -1537,6 +1757,7 @@ update_for_new_location (NemoWindowSlot *slot)
 		}
 
         maybe_show_interesting_folder_bar (slot);
+        maybe_show_home_favorites_bar (slot);
 
         nemo_window_slot_check_bad_cache_bar (slot);
 

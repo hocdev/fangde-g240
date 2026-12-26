@@ -714,7 +714,7 @@ lay_down_one_column (NemoIconContainer *container,
 
 #define ICON_TEXT_GAP 4
 #define COLUMN_GAP 4
-#define ROW_GAP 10
+#define ROW_GAP 4
 
 static void
 lay_down_icons_horizontal (NemoIconContainer *container,
@@ -763,7 +763,11 @@ lay_down_icons_horizontal (NemoIconContainer *container,
     icon_size = nemo_get_icon_size_for_zoom_level (container->details->zoom_level);
     text_size = nemo_get_icon_text_width_for_zoom_level (container->details->zoom_level);
 
-    use_size = MAX (icon_size, text_size) + 15;
+    if (!nemo_icon_container_get_is_desktop (container)) {
+        use_size = MAX (icon_size + 24, MIN (text_size, 96)) + 8;
+    } else {
+        use_size = MAX (icon_size, text_size) + 15;
+    }
     icon_size /= ppu;
     if (container->details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE) {
         /* Would it be worth caching these bounds for the next loop? */
@@ -2238,13 +2242,13 @@ nemo_icon_view_container_construct (NemoIconViewContainer *icon_container,
     constants->container_pad_right = 4;
     constants->container_pad_top = 4;
     constants->container_pad_bottom = 4;
-    constants->standard_icon_grid_width = 155;
+    constants->standard_icon_grid_width = is_desktop ? 155 : 112;
     constants->text_beside_icon_grid_width = 205;
     constants->desktop_pad_horizontal = 10;
     constants->desktop_pad_vertical = 10;
     constants->snap_size_x = 78;
     constants->snap_size_y = 20;
-    constants->max_text_width_standard = 135;
+    constants->max_text_width_standard = is_desktop ? 135 : 100;
     constants->max_text_width_beside = 90;
     constants->max_text_width_beside_top_to_bottom = 150;
 

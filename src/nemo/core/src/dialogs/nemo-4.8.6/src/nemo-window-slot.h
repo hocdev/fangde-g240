@@ -119,6 +119,8 @@ struct NemoWindowSlot {
 	 * The data in these lists are NemoBookmark pointers. 
 	 */
 	GList *back_list, *forward_list;
+
+	GtkWidget *home_recent_box;
 };
 
 GType   nemo_window_slot_get_type (void);

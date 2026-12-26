@@ -164,6 +164,8 @@ typedef struct {
 	/* for computer:/// location */
     NemoDirectory *computer_directory;
     GCancellable  *computer_cancellable;
+
+    GtkTreePath   *hover_path;
 } NemoPlacesSidebar;
 
 typedef struct {
@@ -757,75 +759,7 @@ update_places (NemoPlacesSidebar *sidebar)
 	network_mounts = network_volumes = NULL;
 	volume_monitor = sidebar->volume_monitor;
 
-	/* favorites */
-	mount_uri = (char *)"favorites:///";
-	cat_iter = add_heading (sidebar, SECTION_COMPUTER,
-	                        _("Favorites"), mount_uri);
-
-	gboolean recent_enabled;
-	recent_enabled = g_settings_get_boolean (cdos_privacy_preferences,
-	                                         NEMO_PREFERENCES_RECENT_ENABLED);
-
-	if (recent_enabled && vfs_supports_uri_scheme ("recent")) {
-		mount_uri = (char *)"recent:///"; /* No need to strdup */
-		icon = NEMO_SIDEBAR_ICON_RECENT;
-		cat_iter = add_place (sidebar, PLACES_BUILT_IN,
-		                      SECTION_COMPUTER,
-		                      _("Recent"), icon, mount_uri,
-		                      NULL, NULL, NULL, 0,
-		                      _("Recent"), 0, FALSE, NULL, cat_iter);
-		sidebar->bottom_bookend_uri = g_strdup (mount_uri);
-	}
-
-	mount_uri = (char *)"trash:///"; /* No need to strdup */
-	g_autofree char *trash_name = nemo_global_preferences_get_trash_link_display_name ();
-	icon = g_strdup (NEMO_SIDEBAR_ICON_TRASH);
-	cat_iter = add_place (sidebar, PLACES_BUILT_IN,
-	                      SECTION_COMPUTER,
-	                      trash_name, icon, mount_uri,
-	                      NULL, NULL, NULL, 0,
-	                      trash_name, 0, FALSE, NULL,
-	                      cat_iter);
-	g_free (icon);
-
-	if (vfs_supports_uri_scheme ("favorites")) {
-		XAppFavorites *favorites = xapp_favorites_get_default ();
-
-		if (xapp_favorites_find_by_uri (favorites, "recent:///") == NULL) {
-			xapp_favorites_add (favorites, "recent:///");
-		}
-		if (xapp_favorites_find_by_uri (favorites, "trash:///") == NULL) {
-			xapp_favorites_add (favorites, "trash:///");
-		}
-
-		GList *infos, *iter;
-
-		infos = xapp_favorites_get_favorites (favorites, NULL);
-
-		for (iter = infos; iter != NULL; iter = iter->next) {
-			XAppFavoriteInfo *info = (XAppFavoriteInfo *) iter->data;
-
-			if (g_strcmp0 (info->uri, "recent:///") == 0 || g_strcmp0 (info->uri, "trash:///") == 0) {
-				continue;
-			}
-
-			file = g_file_new_for_uri (info->uri);
-			tooltip = g_file_get_parse_name (file);
-			icon = get_file_icon_name (file);
-			cat_iter = add_place (sidebar, PLACES_BUILT_IN,
-			                      SECTION_COMPUTER,
-			                      info->display_name, icon, info->uri,
-			                      NULL, NULL, NULL, 0,
-			                      tooltip, 0, FALSE, NULL, cat_iter);
-
-			g_free (icon);
-			g_free (tooltip);
-			g_object_unref (file);
-		}
-
-		g_list_free_full (infos, (GDestroyNotify) xapp_favorite_info_free);
-	}
-
+	/* Favorites section is shown on the right Home panel instead of the left sidebar. */
 	mount_uri = nemo_get_home_directory_uri ();
 	g_autofree char *home_name = nemo_global_preferences_get_home_link_display_name ();
 	cat_iter = add_heading (sidebar, SECTION_COMPUTER, home_name, mount_uri);
@@ -927,11 +861,9 @@ update_places (NemoPlacesSidebar *sidebar)
     g_free (icon);
     g_free (sidebar->top_bookend_uri);
     sidebar->top_bookend_uri = g_strdup (mount_uri);
+    sidebar->bottom_bookend_uri = g_strdup (mount_uri);
     g_free (mount_uri);
     g_free (videos_path);
-
-    if (!recent_enabled)
-        sidebar->bottom_bookend_uri = g_strdup (mount_uri);
 
     /* add mounts that has no volume (/etc/mtab mounts, ftp, sftp,...) */
     mounts = g_volume_monitor_get_mounts (volume_monitor);
@@ -4105,6 +4037,141 @@ row_visibility_function (GtkTreeModel *model,
 }
 
 static void
+draw_sidebar_pill (cairo_t            *cr,
+                   const GdkRectangle *rect,
+                   gboolean            selected)
+{
+    double x = rect->x + 2.0;
+    double y = rect->y + 1.5;
+    double w = rect->width - 4.0;
+    double h = rect->height - 3.0;
+    double r = h / 2.0;
+
+    if (w <= r * 2.0 || h <= 4.0) {
+        return;
+    }
+
+    cairo_save (cr);
+    cairo_new_sub_path (cr);
+    cairo_arc (cr, x + w - r, y + r, r, -G_PI_2, G_PI_2);
+    cairo_arc (cr, x + r, y + r, r, G_PI_2, 3.0 * G_PI_2);
+    cairo_close_path (cr);
+
+    if (selected) {
+        cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 0.92);
+        cairo_fill_preserve (cr);
+        cairo_set_source_rgba (cr, 0.10, 0.17, 0.25, 0.06);
+        cairo_set_line_width (cr, 1.0);
+        cairo_stroke (cr);
+    } else {
+        cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 0.48);
+        cairo_fill (cr);
+    }
+    cairo_restore (cr);
+}
+
+static gboolean
+sidebar_treeview_draw_cb (GtkWidget         *widget,
+                          cairo_t           *cr,
+                          NemoPlacesSidebar *sidebar)
+{
+    GtkTreeView *tree_view = GTK_TREE_VIEW (widget);
+    GdkWindow *bin_window = gtk_tree_view_get_bin_window (tree_view);
+    GtkTreeSelection *selection;
+    GtkTreeModel *model = NULL;
+    GtkTreeIter iter;
+    g_autoptr (GtkTreePath) selected_path = NULL;
+    g_autofree gchar *theme_name = NULL;
+    gint bin_width;
+
+    if (bin_window == NULL) {
+        return FALSE;
+    }
+
+    g_object_get (gtk_widget_get_settings (widget), "gtk-theme-name", &theme_name, NULL);
+    if (g_strcmp0 (theme_name, "Found") != 0) {
+        return FALSE;
+    }
+
+    bin_width = gdk_window_get_width (bin_window);
+    if (bin_width <= 8) {
+        return FALSE;
+    }
+
+    selection = gtk_tree_view_get_selection (tree_view);
+    if (gtk_tree_selection_get_selected (selection, &model, &iter)) {
+        selected_path = gtk_tree_model_get_path (model, &iter);
+    }
+
+    cairo_save (cr);
+    gtk_cairo_transform_to_window (cr, widget, bin_window);
+
+    if (sidebar->hover_path != NULL &&
+        (selected_path == NULL || gtk_tree_path_compare (sidebar->hover_path, selected_path) != 0)) {
+        GdkRectangle rect;
+        gtk_tree_view_get_background_area (tree_view, sidebar->hover_path, NULL, &rect);
+        rect.x = 0;
+        rect.width = bin_width;
+        if (rect.height > 0) {
+            draw_sidebar_pill (cr, &rect, FALSE);
+        }
+    }
+
+    if (selected_path != NULL) {
+        GdkRectangle rect;
+        gtk_tree_view_get_background_area (tree_view, selected_path, NULL, &rect);
+        rect.x = 0;
+        rect.width = bin_width;
+        if (rect.height > 0) {
+            draw_sidebar_pill (cr, &rect, TRUE);
+        }
+    }
+
+    cairo_restore (cr);
+    return FALSE;
+}
+
+static gboolean
+sidebar_treeview_motion_notify_cb (GtkWidget         *widget,
+                                   GdkEventMotion    *event,
+                                   NemoPlacesSidebar *sidebar)
+{
+    GtkTreeView *tree_view = GTK_TREE_VIEW (widget);
+    GtkTreePath *path = NULL;
+
+    if (event->window != gtk_tree_view_get_bin_window (tree_view)) {
+        return FALSE;
+    }
+
+    gtk_tree_view_get_path_at_pos (tree_view, (gint) event->x, (gint) event->y,
+                                   &path, NULL, NULL, NULL);
+
+    if ((path == NULL && sidebar->hover_path != NULL) ||
+        (path != NULL && sidebar->hover_path == NULL) ||
+        (path != NULL && sidebar->hover_path != NULL && gtk_tree_path_compare (path, sidebar->hover_path) != 0)) {
+        g_clear_pointer (&sidebar->hover_path, gtk_tree_path_free);
+        sidebar->hover_path = path;
+        gtk_widget_queue_draw (widget);
+    } else if (path != NULL) {
+        gtk_tree_path_free (path);
+    }
+
+    return FALSE;
+}
+
+static gboolean
+sidebar_treeview_leave_notify_cb (GtkWidget         *widget,
+                                  GdkEventCrossing  *event,
+                                  NemoPlacesSidebar *sidebar)
+{
+    if (sidebar->hover_path != NULL) {
+        g_clear_pointer (&sidebar->hover_path, gtk_tree_path_free);
+        gtk_widget_queue_draw (widget);
+    }
+    return FALSE;
+}
+
+static void
 nemo_places_sidebar_init (NemoPlacesSidebar *sidebar)
 {
 	GtkTreeView       *tree_view;
@@ -4356,6 +4423,15 @@ nemo_places_sidebar_init (NemoPlacesSidebar *sidebar)
     g_signal_connect (tree_view, "row-activated",
               G_CALLBACK (row_activated_cb), sidebar);
 
+    gtk_widget_add_events (GTK_WIDGET (tree_view),
+                           GDK_POINTER_MOTION_MASK | GDK_LEAVE_NOTIFY_MASK);
+    g_signal_connect (tree_view, "draw",
+                      G_CALLBACK (sidebar_treeview_draw_cb), sidebar);
+    g_signal_connect (tree_view, "motion-notify-event",
+                      G_CALLBACK (sidebar_treeview_motion_notify_cb), sidebar);
+    g_signal_connect (tree_view, "leave-notify-event",
+                      G_CALLBACK (sidebar_treeview_leave_notify_cb), sidebar);
+
 	g_signal_connect_swapped (nemo_preferences, "changed::" NEMO_PREFERENCES_DESKTOP_IS_HOME_DIR,
 				  G_CALLBACK(desktop_setting_changed_callback),
 				  sidebar);
@@ -4486,6 +4562,8 @@ nemo_places_sidebar_dispose (GObject *object)
 
 		g_clear_object (&sidebar->volume_monitor);
 	}
+
+	g_clear_pointer (&sidebar->hover_path, gtk_tree_path_free);
 
 	G_OBJECT_CLASS (nemo_places_sidebar_parent_class)->dispose (object);
 }

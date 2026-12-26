@@ -740,6 +740,10 @@ nemo_window_slot_remove_extra_location_widgets (NemoWindowSlot *slot)
     gtk_container_foreach (GTK_CONTAINER (slot->extra_location_widgets),
                            remove_all_extra_location_widgets,
                            slot);
+    if (slot->home_recent_box != NULL) {
+        gtk_widget_destroy (slot->home_recent_box);
+        slot->home_recent_box = NULL;
+    }
 }
 
 void

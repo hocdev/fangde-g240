@@ -613,6 +613,356 @@ nemo_content_paned_init (NemoContentPaned *paned)
 {
 }
 
+static cairo_surface_t *vos_mica_surface = NULL;
+static gchar *vos_mica_uri = NULL;
+static gint vos_mica_w = 0;
+static gint vos_mica_h = 0;
+static GSettings *vos_bg_settings = NULL;
+static gboolean vos_mica_theme_checked = FALSE;
+static gboolean vos_mica_is_found = FALSE;
+
+static void
+vos_mica_update_theme_flag (GtkSettings *settings)
+{
+	g_autofree gchar *theme_name = NULL;
+
+	if (settings == NULL) {
+		settings = gtk_settings_get_default ();
+	}
+	if (settings != NULL) {
+		g_object_get (settings, "gtk-theme-name", &theme_name, NULL);
+	}
+	vos_mica_is_found = (g_strcmp0 (theme_name, "Found") == 0);
+	vos_mica_theme_checked = TRUE;
+}
+
+static void
+vos_mica_theme_notify_cb (GObject    *obj,
+			  GParamSpec *pspec,
+			  gpointer    user_data)
+{
+	(void) pspec;
+	vos_mica_update_theme_flag (GTK_SETTINGS (obj));
+	if (GTK_IS_WIDGET (user_data)) {
+		gtk_widget_queue_draw (GTK_WIDGET (user_data));
+	}
+}
+
+static void
+vos_mica_invalidate_cache (void)
+{
+	g_clear_pointer (&vos_mica_surface, cairo_surface_destroy);
+	g_clear_pointer (&vos_mica_uri, g_free);
+	vos_mica_w = 0;
+	vos_mica_h = 0;
+}
+
+static void
+vos_mica_bg_changed_cb (GSettings  *settings,
+			const char *key,
+			gpointer    user_data)
+{
+	(void) settings;
+	(void) key;
+	vos_mica_invalidate_cache ();
+	if (GTK_IS_WIDGET (user_data)) {
+		gtk_widget_queue_draw (GTK_WIDGET (user_data));
+	}
+}
+
+static void
+vos_mica_box_blur_rgba (guchar *src, guchar *tmp, int w, int h, int radius)
+{
+	int x, y, c;
+	int div = radius * 2 + 1;
+
+	/* Horizontal pass */
+	for (y = 0; y < h; y++) {
+		int row = y * w * 4;
+		for (c = 0; c < 4; c++) {
+			int sum = 0;
+			for (int k = -radius; k <= radius; k++) {
+				int sx = CLAMP (k, 0, w - 1);
+				sum += src[row + sx * 4 + c];
+			}
+			for (x = 0; x < w; x++) {
+				tmp[row + x * 4 + c] = (guchar) (sum / div);
+				int x_out = CLAMP (x - radius, 0, w - 1);
+				int x_in  = CLAMP (x + radius + 1, 0, w - 1);
+				sum += src[row + x_in * 4 + c] - src[row + x_out * 4 + c];
+			}
+		}
+	}
+
+	/* Vertical pass */
+	for (x = 0; x < w; x++) {
+		for (c = 0; c < 4; c++) {
+			int sum = 0;
+			for (int k = -radius; k <= radius; k++) {
+				int sy = CLAMP (k, 0, h - 1);
+				sum += tmp[(sy * w + x) * 4 + c];
+			}
+			for (y = 0; y < h; y++) {
+				src[(y * w + x) * 4 + c] = (guchar) (sum / div);
+				int y_out = CLAMP (y - radius, 0, h - 1);
+				int y_in  = CLAMP (y + radius + 1, 0, h - 1);
+				sum += tmp[(y_in * w + x) * 4 + c] - tmp[(y_out * w + x) * 4 + c];
+			}
+		}
+	}
+}
+
+static cairo_surface_t *
+vos_mica_ensure_surface (gint target_w, gint target_h)
+{
+	g_autofree gchar *uri = NULL;
+	g_autofree gchar *path = NULL;
+	g_autoptr (GdkPixbuf) small_pb = NULL;
+	const int bw = 200;
+	const int bh = MAX (64, (int) ((double) bw * target_h / MAX (1, target_w)));
+
+	if (vos_bg_settings == NULL) {
+		GSettingsSchemaSource *src = g_settings_schema_source_get_default ();
+		if (src != NULL) {
+			g_autoptr (GSettingsSchema) schema = g_settings_schema_source_lookup (src, "org.cdos.desktop.background", TRUE);
+			if (schema != NULL) {
+				vos_bg_settings = g_settings_new_full (schema, NULL, NULL);
+			}
+		}
+	}
+
+	if (vos_bg_settings != NULL) {
+		uri = g_settings_get_string (vos_bg_settings, "picture-uri");
+	}
+	if (uri == NULL || *uri == '\0') {
+		uri = g_strdup ("/usr/share/backgrounds/found/default.svg");
+	}
+
+	if (vos_mica_surface != NULL &&
+	    vos_mica_w == target_w &&
+	    vos_mica_h == target_h &&
+	    g_strcmp0 (vos_mica_uri, uri) == 0) {
+		return vos_mica_surface;
+	}
+
+	vos_mica_invalidate_cache ();
+
+	if (g_str_has_prefix (uri, "file://")) {
+		path = g_filename_from_uri (uri, NULL, NULL);
+	} else {
+		path = g_strdup (uri);
+	}
+
+	if (path == NULL || !g_file_test (path, G_FILE_TEST_IS_REGULAR)) {
+		return NULL;
+	}
+
+	small_pb = gdk_pixbuf_new_from_file_at_scale (path, bw, bh, FALSE, NULL);
+	if (small_pb == NULL) {
+		return NULL;
+	}
+
+	if (!gdk_pixbuf_get_has_alpha (small_pb)) {
+		GdkPixbuf *with_alpha = gdk_pixbuf_add_alpha (small_pb, FALSE, 0, 0, 0);
+		g_object_unref (small_pb);
+		small_pb = with_alpha;
+	}
+
+	int w = gdk_pixbuf_get_width (small_pb);
+	int h = gdk_pixbuf_get_height (small_pb);
+	int stride = gdk_pixbuf_get_rowstride (small_pb);
+	guchar *pixels = gdk_pixbuf_get_pixels (small_pb);
+	g_autofree guchar *buf = g_malloc ((gsize) w * h * 4);
+	g_autofree guchar *tmp = g_malloc ((gsize) w * h * 4);
+
+	for (int y = 0; y < h; y++) {
+		memcpy (buf + (gsize) y * w * 4, pixels + (gsize) y * stride, (gsize) w * 4);
+	}
+
+	/* 3-pass box blur approximates a smooth ~45px Gaussian blur */
+	for (int pass = 0; pass < 3; pass++) {
+		vos_mica_box_blur_rgba (buf, tmp, w, h, 7);
+	}
+
+	/* Pre-bake the frosted white veil (rgba 0.96, 0.98, 1.0, 0.56) into an
+	 * opaque RGB24 surface so per-frame painting is a single fast memcpy blit. */
+	cairo_surface_t *small_surf = cairo_image_surface_create (CAIRO_FORMAT_RGB24, w, h);
+	guchar *dst = cairo_image_surface_get_data (small_surf);
+	int dst_stride = cairo_image_surface_get_stride (small_surf);
+	for (int y = 0; y < h; y++) {
+		guint32 *drow = (guint32 *) (dst + (gsize) y * dst_stride);
+		const guchar *srow = buf + (gsize) y * w * 4;
+		for (int x = 0; x < w; x++) {
+			guint32 r = (guint32) (srow[x * 4 + 0] * 0.44 + 245.0 * 0.56);
+			guint32 g = (guint32) (srow[x * 4 + 1] * 0.44 + 250.0 * 0.56);
+			guint32 b = (guint32) (srow[x * 4 + 2] * 0.44 + 255.0 * 0.56);
+			drow[x] = (r << 16) | (g << 8) | b;
+		}
+	}
+	cairo_surface_mark_dirty (small_surf);
+
+	cairo_surface_t *scaled = cairo_image_surface_create (CAIRO_FORMAT_RGB24, target_w, target_h);
+	cairo_t *cr = cairo_create (scaled);
+	cairo_scale (cr, (double) target_w / w, (double) target_h / h);
+	cairo_set_source_surface (cr, small_surf, 0, 0);
+	cairo_pattern_set_filter (cairo_get_source (cr), CAIRO_FILTER_BILINEAR);
+	cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
+	cairo_paint (cr);
+	cairo_destroy (cr);
+	cairo_surface_destroy (small_surf);
+
+	vos_mica_surface = scaled;
+	vos_mica_uri = g_strdup (uri);
+	vos_mica_w = target_w;
+	vos_mica_h = target_h;
+	return vos_mica_surface;
+}
+
+static void
+vos_mica_clip_rounded (cairo_t *cr, double w, double h, double r_top, double r_bot)
+{
+	if (r_top <= 0.0 && r_bot <= 0.0) {
+		return;
+	}
+	cairo_new_sub_path (cr);
+	cairo_arc (cr, w - r_top, r_top, r_top, -G_PI_2, 0);
+	cairo_arc (cr, w - r_bot, h - r_bot, r_bot, 0, G_PI_2);
+	cairo_arc (cr, r_bot, h - r_bot, r_bot, G_PI_2, G_PI);
+	cairo_arc (cr, r_top, r_top, r_top, G_PI, 3.0 * G_PI_2);
+	cairo_close_path (cr);
+	cairo_clip (cr);
+}
+
+static gboolean
+vos_mica_draw_backdrop_cb (GtkWidget *widget,
+			   cairo_t   *cr,
+			   gpointer   user_data)
+{
+	NemoWindow *window = NEMO_WINDOW (user_data);
+	GdkWindow *gdk_win;
+	GdkDisplay *display;
+	GdkMonitor *monitor;
+	GdkRectangle geo;
+	GtkAllocation alloc;
+	gint wx = 0, wy = 0, tx = 0, ty = 0;
+	gboolean is_header;
+	gboolean maximized;
+	double r_top, r_bot;
+	cairo_surface_t *surf;
+
+	if (window->details->disable_chrome) {
+		return FALSE;
+	}
+
+	if (!vos_mica_theme_checked) {
+		vos_mica_update_theme_flag (gtk_widget_get_settings (widget));
+	}
+	if (!vos_mica_is_found) {
+		return FALSE;
+	}
+
+	gdk_win = gtk_widget_get_window (GTK_WIDGET (window));
+	if (gdk_win == NULL) {
+		return FALSE;
+	}
+
+	display = gdk_window_get_display (gdk_win);
+	monitor = gdk_display_get_monitor_at_window (display, gdk_win);
+	if (monitor == NULL) {
+		return FALSE;
+	}
+	gdk_monitor_get_geometry (monitor, &geo);
+	gdk_window_get_origin (gdk_win, &wx, &wy);
+	gtk_widget_translate_coordinates (widget, GTK_WIDGET (window), 0, 0, &tx, &ty);
+	gtk_widget_get_allocation (widget, &alloc);
+
+	maximized = (gdk_window_get_state (gdk_win) & GDK_WINDOW_STATE_MAXIMIZED) != 0;
+	is_header = GTK_IS_HEADER_BAR (widget);
+	r_top = (!maximized && is_header) ? 10.0 : 0.0;
+	r_bot = (!maximized && !is_header) ? 10.0 : 0.0;
+
+	surf = vos_mica_ensure_surface (geo.width, geo.height);
+
+	cairo_save (cr);
+	vos_mica_clip_rounded (cr, alloc.width, alloc.height, r_top, r_bot);
+	cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
+	if (surf != NULL) {
+		cairo_set_source_surface (cr, surf, -(wx + tx - geo.x), -(wy + ty - geo.y));
+		cairo_pattern_set_filter (cairo_get_source (cr), CAIRO_FILTER_FAST);
+		cairo_paint (cr);
+	} else {
+		cairo_set_source_rgb (cr, 0.93, 0.96, 1.0);
+		cairo_paint (cr);
+	}
+	cairo_restore (cr);
+
+	return FALSE;
+}
+
+typedef struct {
+	GtkWidget *window;
+	gint last_x;
+	gint last_y;
+	guint redraw_source_id;
+} VosMicaDragState;
+
+static void
+vos_mica_drag_state_free (gpointer data)
+{
+	VosMicaDragState *st = data;
+	if (st->redraw_source_id != 0) {
+		g_source_remove (st->redraw_source_id);
+		st->redraw_source_id = 0;
+	}
+	g_free (st);
+}
+
+static gboolean
+vos_mica_deferred_redraw_cb (gpointer user_data)
+{
+	VosMicaDragState *st = user_data;
+	st->redraw_source_id = 0;
+	if (GTK_IS_WIDGET (st->window)) {
+		gtk_widget_queue_draw (st->window);
+	}
+	return G_SOURCE_REMOVE;
+}
+
+static gboolean
+vos_mica_configure_cb (GtkWidget         *widget,
+		       GdkEventConfigure *event,
+		       gpointer           user_data)
+{
+	VosMicaDragState *st = g_object_get_data (G_OBJECT (widget), "vos-mica-drag-state");
+	(void) user_data;
+
+	if (!vos_mica_is_found) {
+		return FALSE;
+	}
+
+	if (st == NULL) {
+		st = g_new0 (VosMicaDragState, 1);
+		st->window = widget;
+		st->last_x = event->x;
+		st->last_y = event->y;
+		g_object_set_data_full (G_OBJECT (widget), "vos-mica-drag-state", st, vos_mica_drag_state_free);
+		return FALSE;
+	}
+
+	if (event->x == st->last_x && event->y == st->last_y) {
+		return FALSE;
+	}
+
+	st->last_x = event->x;
+	st->last_y = event->y;
+
+	/* Coalesce rapid drag configure events to ~20fps so moving stays smooth even on CPU */
+	if (st->redraw_source_id == 0) {
+		st->redraw_source_id = g_timeout_add (48, vos_mica_deferred_redraw_cb, st);
+	}
+	return FALSE;
+}
+
 static void
 nemo_window_constructed (GObject *self)
 {
@@ -636,7 +986,14 @@ nemo_window_constructed (GObject *self)
 
 	if (!window->details->disable_chrome) {
 		static gboolean vos_css_installed;
+		GdkScreen *screen = gtk_widget_get_screen (GTK_WIDGET (window));
+		GdkVisual *visual = gdk_screen_get_rgba_visual (screen);
 		g_autofree gchar *theme_name = NULL;
+
+		if (visual != NULL && gdk_screen_is_composited (screen)) {
+			gtk_widget_set_visual (GTK_WIDGET (window), visual);
+		}
+
 		g_object_get (gtk_widget_get_settings (GTK_WIDGET (window)), "gtk-theme-name", &theme_name, NULL);
 		if (!vos_css_installed && g_strcmp0 (theme_name, "Found") == 0) {
 			g_autoptr(GtkCssProvider) css = gtk_css_provider_new ();
@@ -686,6 +1043,26 @@ nemo_window_constructed (GObject *self)
 	gtk_window_set_titlebar (GTK_WINDOW (window), header_bar);
 	gtk_widget_show (header_bar);
 
+	if (!window->details->disable_chrome) {
+		GtkSettings *gtk_settings = gtk_widget_get_settings (GTK_WIDGET (window));
+		vos_mica_update_theme_flag (gtk_settings);
+		if (gtk_settings != NULL) {
+			g_signal_connect_object (gtk_settings, "notify::gtk-theme-name",
+						 G_CALLBACK (vos_mica_theme_notify_cb), window, 0);
+		}
+		g_signal_connect (header_bar, "draw",
+				  G_CALLBACK (vos_mica_draw_backdrop_cb), window);
+		g_signal_connect (window, "configure-event",
+				  G_CALLBACK (vos_mica_configure_cb), NULL);
+		if (vos_bg_settings == NULL) {
+			vos_mica_ensure_surface (1280, 800);
+		}
+		if (vos_bg_settings != NULL) {
+			g_signal_connect_object (vos_bg_settings, "changed::picture-uri",
+						 G_CALLBACK (vos_mica_bg_changed_cb), window, 0);
+		}
+	}
+
 	/* Set up the toolbar place holder */
 	toolbar_holder = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
@@ -713,6 +1090,11 @@ nemo_window_constructed (GObject *self)
 	gtk_widget_set_vexpand (window->details->window_paned, TRUE);
 	gtk_container_add (GTK_CONTAINER (window), window->details->window_paned);
 	gtk_widget_show (window->details->window_paned);
+
+	if (!window->details->disable_chrome) {
+		g_signal_connect (window->details->window_paned, "draw",
+				  G_CALLBACK (vos_mica_draw_backdrop_cb), window);
+	}
 
 	grid = gtk_grid_new ();
 	gtk_orientable_set_orientation (GTK_ORIENTABLE (grid), GTK_ORIENTATION_VERTICAL);
