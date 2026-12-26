@@ -962,9 +962,7 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
                     StWidget *daybtn = applet_calendar_item_new_with_label_day_and_lunar (buffer, day, lunar);
                     if (festival != NULL)
                     {
-                        g_autofree gchar *solar_date = g_date_time_format (date, "%d/%m/%Y");
-                        g_autofree gchar *details = g_strdup_printf (_("%s\nGregorian: %s\nLunar day: %s"),
-                                                                      festival, solar_date, lunar);
+                        g_autofree gchar *details = g_strdup (festival);
                         applet_calendar_item_set_festival (APPLET_CALENDAR_ITEM (daybtn), details,
                                                            details_label);
                     }

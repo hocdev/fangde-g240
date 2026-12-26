@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Install VOS Desktop 1.0 G100
+Name=Install
 GenericName=System Installer
 Comment=Install VOS Desktop 1.0 G100 on your computer
 Exec=vos-launch-installer
