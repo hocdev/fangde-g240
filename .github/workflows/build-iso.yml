@@ -134,7 +134,7 @@ jobs:
               for pkg in found-tools found-backgrounds found-desktop vos-appstore nemo nemo-data; do
                 dpkg-deb -x custom-debs/"$pkg"_*.deb /tmp/vos-native-check
               done
-              bash src/tests/check-native-tools.sh /tmp/vos-native-check /work/vos-native.sha256
+              bash tests/check-native-tools.sh /tmp/vos-native-check /work/vos-native.sha256
 
               # Only in this disposable build container, never in the live filesystem.
               dpkg-deb -x custom-debs/found-desktop-common_*.deb /tmp/vos-pam-check
@@ -476,7 +476,7 @@ jobs:
           done
           CHECK_VOS
           sudo chroot work/chroot sha256sum --check - < vos-native.sha256
-          sudo chroot work/chroot /bin/bash -s -- / < src/tests/check-native-tools.sh
+          sudo chroot work/chroot /bin/bash -s -- / < tests/check-native-tools.sh
 
       - name: 7. Nén SquashFS và đóng gói tệp ISO
         run: |
