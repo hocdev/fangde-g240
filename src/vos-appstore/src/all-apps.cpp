@@ -326,6 +326,73 @@ public:
     }
 };
 
+class WindowControlButton : public QPushButton {
+public:
+    explicit WindowControlButton(bool isClose, QWidget *parent = nullptr)
+        : QPushButton(parent), closeRole(isClose)
+    {
+        setAttribute(Qt::WA_Hover, true);
+        setMouseTracking(true);
+        setFlat(true);
+        setCursor(Qt::PointingHandCursor);
+    }
+
+    void setIcons(const QIcon &normal, const QIcon &hover = QIcon())
+    {
+        normalIcon = normal;
+        hoverIcon = hover.isNull() ? normal : hover;
+        update();
+    }
+
+protected:
+    bool event(QEvent *e) override
+    {
+        switch (e->type()) {
+        case QEvent::HoverEnter:
+        case QEvent::Enter:
+            hovered = true;
+            update();
+            break;
+        case QEvent::HoverLeave:
+        case QEvent::Leave:
+            hovered = false;
+            update();
+            break;
+        default:
+            break;
+        }
+        return QPushButton::event(e);
+    }
+
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        const bool activeHover = hovered || underMouse();
+        if (isDown()) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(closeRole ? QColor(QStringLiteral("#d6374b")) : QColor(25, 44, 64, 36));
+            p.drawRoundedRect(rect(), 8, 8);
+        } else if (activeHover) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(closeRole ? QColor(QStringLiteral("#e84a5f")) : QColor(25, 44, 64, 20));
+            p.drawRoundedRect(rect(), 8, 8);
+        }
+        const QIcon &ic = (closeRole && (activeHover || isDown())) ? hoverIcon : normalIcon;
+        const QPixmap pm = ic.pixmap(16, 16);
+        if (!pm.isNull()) {
+            const QSize logical = pm.size() / pm.devicePixelRatio();
+            p.drawPixmap((width() - logical.width()) / 2, (height() - logical.height()) / 2, pm);
+        }
+    }
+
+private:
+    bool closeRole = false;
+    bool hovered = false;
+    QIcon normalIcon;
+    QIcon hoverIcon;
+};
+
 class AllApps : public QWidget {
 public:
     explicit AllApps(int checkSection = -1) : checkCatalogue(checkSection >= 0)
@@ -490,15 +557,20 @@ public:
         menu->addAction(label("My Apps", "Ứng dụng của tôi", "我的应用"), this,
                         [this] { sections.setCurrentIndex(3); });
         menuButton->setMenu(menu);
-        minimizeButton = addControl("min_pushButton", label("Minimize", "Thu nhỏ", "最小化"), [this] { showMinimized(); });
-        maximizeButton = addControl("max_pushButton", label("Maximize", "Phóng to", "最大化"),
+        const auto addWinControl = [this, headerRow](const char *name, const QString &title, bool isClose, auto action) {
+            auto *button = new WindowControlButton(isClose);
+            button->setObjectName(QString::fromLatin1(name));
+            button->setFixedSize(30, 30);
+            button->setAccessibleName(title);
+            button->setToolTip(title);
+            connect(button, &QPushButton::clicked, this, action);
+            headerRow->addWidget(button);
+            return button;
+        };
+        minimizeButton = addWinControl("min_pushButton", label("Minimize", "Thu nhỏ", "最小化"), false, [this] { showMinimized(); });
+        maximizeButton = addWinControl("max_pushButton", label("Maximize", "Phóng to", "最大化"), false,
                    [this] { isMaximized() ? showNormal() : showMaximized(); });
-        closeButton = addControl("close_pushButton", label("Close", "Đóng", "关闭"), [this] { close(); });
-        for (auto *btn : {minimizeButton, maximizeButton, closeButton}) {
-            btn->setAttribute(Qt::WA_Hover, true);
-            btn->setMouseTracking(true);
-            btn->installEventFilter(this);
-        }
+        closeButton = addWinControl("close_pushButton", label("Close", "Đóng", "关闭"), true, [this] { close(); });
         syncSystemWindowIcons();
         layout->addWidget(header);
         layout->addWidget(&pagesStack, 1);
@@ -876,29 +948,6 @@ protected:
     }
     bool eventFilter(QObject *object, QEvent *event) override
     {
-        if (object == minimizeButton || object == maximizeButton ||
-            object == closeButton || object == taskCloseButton) {
-            auto *btn = qobject_cast<QPushButton *>(object);
-            const auto t = event->type();
-            if (btn && (t == QEvent::Enter || t == QEvent::HoverEnter || t == QEvent::MouseButtonPress)) {
-                btn->setProperty("hovered", true);
-                btn->style()->unpolish(btn);
-                btn->style()->polish(btn);
-                if (object == closeButton || object == taskCloseButton) {
-                    btn->setIcon(systemCloseHoverIcon);
-                }
-                btn->update();
-            } else if (btn && (t == QEvent::Leave || t == QEvent::HoverLeave || t == QEvent::MouseButtonRelease)) {
-                const bool stillHover = (t == QEvent::MouseButtonRelease) && btn->underMouse();
-                btn->setProperty("hovered", stillHover);
-                btn->style()->unpolish(btn);
-                btn->style()->polish(btn);
-                if (object == closeButton || object == taskCloseButton) {
-                    btn->setIcon(stillHover ? systemCloseHoverIcon : systemCloseIcon);
-                }
-                btn->update();
-            }
-        }
         if (object == navigationList.viewport()) {
             if (event->type() == QEvent::MouseMove) {
                 const auto point = static_cast<QMouseEvent *>(event)->pos();
@@ -1296,7 +1345,6 @@ private:
             QIcon::setThemeName(themeName);
         }
 
-        const QSize iconSz(16, 16);
         const QIcon minIc = loadSystemActionIcon(themeName, QStringLiteral("window-minimize-symbolic"));
         const QIcon maxIc = loadSystemActionIcon(themeName, isMaximized()
             ? QStringLiteral("window-restore-symbolic")
@@ -1304,22 +1352,10 @@ private:
         systemCloseIcon = loadSystemActionIcon(themeName, QStringLiteral("window-close-symbolic"));
         systemCloseHoverIcon = tintIconWhite(systemCloseIcon);
 
-        if (minimizeButton) {
-            minimizeButton->setIcon(minIc);
-            minimizeButton->setIconSize(iconSz);
-        }
-        if (maximizeButton) {
-            maximizeButton->setIcon(maxIc);
-            maximizeButton->setIconSize(iconSz);
-        }
-        if (closeButton) {
-            closeButton->setIcon(closeButton->underMouse() ? systemCloseHoverIcon : systemCloseIcon);
-            closeButton->setIconSize(iconSz);
-        }
-        if (taskCloseButton) {
-            taskCloseButton->setIcon(taskCloseButton->underMouse() ? systemCloseHoverIcon : systemCloseIcon);
-            taskCloseButton->setIconSize(iconSz);
-        }
+        if (minimizeButton) minimizeButton->setIcons(minIc);
+        if (maximizeButton) maximizeButton->setIcons(maxIc);
+        if (closeButton) closeButton->setIcons(systemCloseIcon, systemCloseHoverIcon);
+        if (taskCloseButton) taskCloseButton->setIcons(systemCloseIcon, systemCloseHoverIcon);
     }
 
     const QLocale locale = QLocale::system();
@@ -1344,10 +1380,10 @@ private:
     QScrollArea detailPage;
     QPushButton backButton;
     int detailGeneration = 0;
-    QPushButton *minimizeButton = nullptr;
-    QPushButton *maximizeButton = nullptr;
-    QPushButton *closeButton = nullptr;
-    QPushButton *taskCloseButton = nullptr;
+    WindowControlButton *minimizeButton = nullptr;
+    WindowControlButton *maximizeButton = nullptr;
+    WindowControlButton *closeButton = nullptr;
+    WindowControlButton *taskCloseButton = nullptr;
     QWidget actionPanel, paginationPanel, categoryPanel;
     QWidget categoryLead;
     QFrame categoryRule;
@@ -1457,17 +1493,12 @@ private:
         auto *top = new QHBoxLayout(taskDragBar);
         top->setContentsMargins(0, 0, 0, 0);
         top->addStretch();
-        auto *close = new QPushButton;
+        auto *close = new WindowControlButton(true);
         taskCloseButton = close;
-        close->setCursor(Qt::PointingHandCursor);
         close->setObjectName("task_manager_close_pushButton");
         close->setAccessibleName(label("Close", "Đóng", "关闭"));
         close->setFixedSize(30, 30);
-        close->setAttribute(Qt::WA_Hover, true);
-        close->setMouseTracking(true);
-        close->installEventFilter(this);
-        close->setIcon(systemCloseIcon);
-        close->setIconSize(QSize(16, 16));
+        close->setIcons(systemCloseIcon, systemCloseHoverIcon);
         connect(close, &QPushButton::clicked, taskDrawer, &QWidget::hide);
         top->addWidget(close);
         layout->addWidget(taskDragBar);
@@ -2698,7 +2729,9 @@ int main(int argc, char **argv)
     QElapsedTimer bootTimer;
     const bool logTiming = qEnvironmentVariableIntValue("VOS_STORE_TIMING") > 0;
     if (logTiming) bootTimer.start();
-    qputenv("QT_BEARER_POLL_TIMEOUT", "-1");
+    /* Avoid qgnomeplatform D-Bus timeout (>10s) and Mesa GLX init (>2s) on 2D QWidget show() */
+    qunsetenv("QT_QPA_PLATFORMTHEME");
+    qputenv("QT_XCB_GL_INTEGRATION", "none");
     QNetworkProxyFactory::setUseSystemConfiguration(false);
     QApplication app(argc, argv);
     if (logTiming) fprintf(stderr, "[store-timing] QApplication: %lld ms\n", bootTimer.elapsed());
