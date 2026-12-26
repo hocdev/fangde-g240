@@ -235,6 +235,15 @@
     padding: 5px 30px 8px;
 }
 
+.popup-menu .calendar-h-separator {
+    background-color: #cbddeb;
+}
+
+.popup-menu .calendar-h-separator .popup-separator-menu-item-separator {
+    -gradient-start: #cbddeb;
+    -gradient-end: #cbddeb;
+}
+
 .calendar-holiday-details {
     background-color: #eaf4fc;
     border: 1px solid #aecbe1;
