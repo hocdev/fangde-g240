@@ -27,7 +27,7 @@ window.nemo-window:not(.nemo-desktop-window) .nemo-places-sidebar {
 }
 
 window.nemo-window:not(.nemo-desktop-window) .sidebar .tree-view {
-    padding: 3px 5px;
+    padding: 0;
 }
 
 window.nemo-window:not(.nemo-desktop-window) .sidebar,
@@ -58,6 +58,12 @@ window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:backdrop
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:selected,
 window.nemo-window:not(.nemo-desktop-window) .sidebar .view .cell.image:selected:backdrop {
     color: #1d6fd6;
+}
+
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view.expander:selected,
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view.expander:selected:hover,
+window.nemo-window:not(.nemo-desktop-window) .sidebar .view.expander:selected:backdrop {
+    color: #17324b;
 }
 
 window.nemo-window:not(.nemo-desktop-window) .view,
