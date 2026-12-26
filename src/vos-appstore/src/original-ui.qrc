@@ -19,11 +19,6 @@
     <file alias="image/task_manager_icon.png">original-ui/image/task_manager_icon.png</file>
     <file alias="image/new_refresh.svg">original-ui/image/new_refresh.svg</file>
     <file alias="image/new_menu.svg">original-ui/image/new_menu.svg</file>
-    <file alias="image/new_min.svg">original-ui/image/new_min.svg</file>
-    <file alias="image/new_max.svg">original-ui/image/new_max.svg</file>
-    <file alias="image/new_max_restore.svg">original-ui/image/new_max_restore.svg</file>
-    <file alias="image/new_close_normal.svg">original-ui/image/new_close_normal.svg</file>
-    <file alias="image/new_close_hover_click.svg">original-ui/image/new_close_hover_click.svg</file>
     <file alias="qss/my.qss">original-ui/qss/my.qss</file>
   </qresource>
 </RCC>

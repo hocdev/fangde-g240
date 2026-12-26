@@ -486,10 +486,12 @@ public:
         menu->addAction(label("My Apps", "Ứng dụng của tôi", "我的应用"), this,
                         [this] { sections.setCurrentIndex(3); });
         menuButton->setMenu(menu);
-        addControl("min_pushButton", label("Minimize", "Thu nhỏ", "最小化"), [this] { showMinimized(); });
+        minimizeButton = addControl("min_pushButton", label("Minimize", "Thu nhỏ", "最小化"), [this] { showMinimized(); });
         maximizeButton = addControl("max_pushButton", label("Maximize", "Phóng to", "最大化"),
                    [this] { isMaximized() ? showNormal() : showMaximized(); });
-        addControl("close_pushButton", label("Close", "Đóng", "关闭"), [this] { close(); });
+        closeButton = addControl("close_pushButton", label("Close", "Đóng", "关闭"), [this] { close(); });
+        closeButton->installEventFilter(this);
+        syncSystemWindowIcons();
         layout->addWidget(header);
         layout->addWidget(&pagesStack, 1);
         auto *cataloguePage = new QWidget;
@@ -835,6 +837,11 @@ public:
             g_object_unref(micaBgSettings);
             micaBgSettings = nullptr;
         }
+        if (interfaceSettings) {
+            g_signal_handlers_disconnect_by_data(interfaceSettings, this);
+            g_object_unref(interfaceSettings);
+            interfaceSettings = nullptr;
+        }
         for (auto *child : findChildren<QObject *>()) QObject::disconnect(child, nullptr, this, nullptr);
     }
 
@@ -853,13 +860,18 @@ protected:
                                     : label("Restore", "Khôi phục", "还原");
         maximizeButton->setToolTip(title);
         maximizeButton->setAccessibleName(title);
-        maximizeButton->setStyleSheet(restored ? QString() : QStringLiteral(
-            "QPushButton { background: url(\"/usr/share/icons/Found/actions/16/window-restore-symbolic.png\") center no-repeat; }"
-            "QPushButton:hover { background: rgba(255, 255, 255, 0.58) url(\"/usr/share/icons/Found/actions/16/window-restore-symbolic.png\") center no-repeat; border-radius: 8px; }"
-            "QPushButton:pressed { background: rgba(255, 255, 255, 0.82) url(\"/usr/share/icons/Found/actions/16/window-restore-symbolic.png\") center no-repeat; border-radius: 8px; }"));
+        syncSystemWindowIcons();
     }
     bool eventFilter(QObject *object, QEvent *event) override
     {
+        if (object == closeButton || object == taskCloseButton) {
+            auto *btn = qobject_cast<QPushButton *>(object);
+            if (btn && (event->type() == QEvent::Enter || event->type() == QEvent::MouseButtonPress)) {
+                btn->setIcon(systemCloseHoverIcon);
+            } else if (btn && (event->type() == QEvent::Leave || event->type() == QEvent::MouseButtonRelease)) {
+                btn->setIcon(systemCloseIcon);
+            }
+        }
         if (object == navigationList.viewport()) {
             if (event->type() == QEvent::MouseMove) {
                 const auto point = static_cast<QMouseEvent *>(event)->pos();
@@ -1188,8 +1200,79 @@ private:
         }
         return false;
     }
+    static QIcon tintIconWhite(const QIcon &icon)
+    {
+        QPixmap pm = icon.pixmap(16, 16);
+        if (pm.isNull()) return icon;
+        QPixmap tinted(pm.size());
+        tinted.setDevicePixelRatio(pm.devicePixelRatio());
+        tinted.fill(Qt::transparent);
+        QPainter p(&tinted);
+        p.drawPixmap(0, 0, pm);
+        p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        p.fillRect(tinted.rect(), Qt::white);
+        return QIcon(tinted);
+    }
+
+    static void onIconThemeChanged(GSettings *, const char *, gpointer userData)
+    {
+        auto *self = static_cast<AllApps *>(userData);
+        if (self) self->syncSystemWindowIcons();
+    }
+
+    void syncSystemWindowIcons()
+    {
+        if (!interfaceSettings) {
+            if (GSettingsSchemaSource *src = g_settings_schema_source_get_default()) {
+                if (GSettingsSchema *schema = g_settings_schema_source_lookup(src, "org.cdos.desktop.interface", TRUE)) {
+                    interfaceSettings = g_settings_new_full(schema, nullptr, nullptr);
+                    g_signal_connect(interfaceSettings, "changed::icon-theme", G_CALLBACK(onIconThemeChanged), this);
+                    g_settings_schema_unref(schema);
+                }
+            }
+        }
+        QString themeName = QStringLiteral("Found");
+        if (interfaceSettings) {
+            if (gchar *val = g_settings_get_string(interfaceSettings, "icon-theme")) {
+                if (*val) themeName = QString::fromUtf8(val);
+                g_free(val);
+            }
+        }
+        if (QIcon::themeName() != themeName) {
+            QIcon::setThemeName(themeName);
+        }
+
+        const QSize iconSz(16, 16);
+        const QIcon minIc = QIcon::fromTheme(QStringLiteral("window-minimize-symbolic"));
+        const QIcon maxIc = QIcon::fromTheme(isMaximized()
+            ? QStringLiteral("window-restore-symbolic")
+            : QStringLiteral("window-maximize-symbolic"));
+        systemCloseIcon = QIcon::fromTheme(QStringLiteral("window-close-symbolic"));
+        systemCloseHoverIcon = tintIconWhite(systemCloseIcon);
+
+        if (minimizeButton) {
+            minimizeButton->setIcon(minIc);
+            minimizeButton->setIconSize(iconSz);
+        }
+        if (maximizeButton) {
+            maximizeButton->setIcon(maxIc);
+            maximizeButton->setIconSize(iconSz);
+        }
+        if (closeButton) {
+            closeButton->setIcon(closeButton->underMouse() ? systemCloseHoverIcon : systemCloseIcon);
+            closeButton->setIconSize(iconSz);
+        }
+        if (taskCloseButton) {
+            taskCloseButton->setIcon(taskCloseButton->underMouse() ? systemCloseHoverIcon : systemCloseIcon);
+            taskCloseButton->setIconSize(iconSz);
+        }
+    }
+
     const QLocale locale = QLocale::system();
     GSettings *micaBgSettings = nullptr;
+    GSettings *interfaceSettings = nullptr;
+    QIcon systemCloseIcon;
+    QIcon systemCloseHoverIcon;
     QPixmap micaPixmap;
     QSize micaSize;
     QString micaUri;
@@ -1207,7 +1290,10 @@ private:
     QScrollArea detailPage;
     QPushButton backButton;
     int detailGeneration = 0;
+    QPushButton *minimizeButton = nullptr;
     QPushButton *maximizeButton = nullptr;
+    QPushButton *closeButton = nullptr;
+    QPushButton *taskCloseButton = nullptr;
     QWidget actionPanel, paginationPanel, categoryPanel;
     QWidget categoryLead;
     QFrame categoryRule;
@@ -1318,10 +1404,14 @@ private:
         top->setContentsMargins(0, 0, 0, 0);
         top->addStretch();
         auto *close = new QPushButton;
+        taskCloseButton = close;
         close->setCursor(Qt::PointingHandCursor);
         close->setObjectName("task_manager_close_pushButton");
         close->setAccessibleName(label("Close", "Đóng", "关闭"));
         close->setFixedSize(30, 30);
+        close->installEventFilter(this);
+        close->setIcon(systemCloseIcon);
+        close->setIconSize(QSize(16, 16));
         connect(close, &QPushButton::clicked, taskDrawer, &QWidget::hide);
         top->addWidget(close);
         layout->addWidget(taskDragBar);
