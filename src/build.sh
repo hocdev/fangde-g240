@@ -165,6 +165,7 @@ build_pkg_archive() (
       done
       ;;
     found-desktop)
+      bash "$src_dir/src/update-popup-theme.sh" "$stage/usr/share/found-desktop/cdos-desktop-theme.gresource"
       build_cpp "$stage/usr/bin/cdos-launcher" "$src_dir/src/cdos-launcher.cpp" gtk+-3.0
       build_cpp "$stage/usr/bin/found-systray-manager" "$src_dir/src/found-systray-manager.cpp" gtk+-3.0 json-glib-1.0
       build_c_executable "$src_dir/src/apt-tools-clear.c" "$stage/usr/bin/apt-tools-clear" glib-2.0

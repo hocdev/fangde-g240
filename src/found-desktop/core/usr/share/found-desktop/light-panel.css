@@ -78,12 +78,20 @@
     color: #152638 !important;
 }
 
+.popup-menu {
+    background-color: #fff !important;
+    border: 1px solid #8ca9c1;
+    box-shadow: 0 3px 10px rgba(21, 38, 56, 0.28);
+}
+
 .popup-menu .popup-menu-item,
 .popup-menu .popup-menu-item-label,
 .popup-menu .popup-menu-icon {
     color: #152638 !important;
 }
 
+.popup-menu .popup-menu-item:hover,
+.popup-menu .popup-menu-item:focus,
 .popup-menu .popup-menu-item:active,
 .popup-menu .popup-submenu-menu-item:open {
     background-color: #deeffc !important;
@@ -150,7 +158,9 @@
 }
 
 .menu-main-box .menu-shortcut-button StIcon,
-.menu-main-box .menu-search-entry StIcon {
+.menu-main-box .menu-search-entry StIcon,
+.popup-menu .sound-mute StIcon,
+.popup-menu .sound-device-icon {
     -vos-light-panel-icon: 1;
 }
 
@@ -200,12 +210,20 @@
     border: 1px solid #52677a;
 }
 
-.popup-menu .sound-radio-us {
+.popup-menu .sound-radio-us,
+.popup-menu .sound-radio-s {
+    background-image: none !important;
+    border: 1px solid #52677a;
     border-radius: 8px;
 }
 
-.popup-menu .toggle-switch-us:checked,
-.popup-menu .sound-radio-us:checked {
+.popup-menu .sound-radio-s {
+    border: 1px solid #236db5;
+    background-color: #236db5;
+    box-shadow: inset 0 0 0 3px #fff;
+}
+
+.popup-menu .toggle-switch-us:checked {
     background-color: #236db5;
 }
 
