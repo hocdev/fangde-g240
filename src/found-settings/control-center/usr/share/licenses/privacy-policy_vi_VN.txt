@@ -1,8 +1,8 @@
-Chính Sách Quyền Riêng Tư VOS Desktop 5.0
+Chính Sách Quyền Riêng Tư VOS Desktop 1.0 G100
 Cập nhật lần cuối: Tháng 12 năm 2026
 
 1. Tổng quan
-VOS Desktop 5.0 ("VOS") là hệ điều hành máy tính để bàn được phát triển và duy trì bởi OS Support Team (hocdev.com). Chúng tôi tôn trọng quyền riêng tư của bạn và thiết kế VOS hoạt động cục bộ trên thiết bị mà không thu thập dữ liệu không cần thiết.
+VOS Desktop 1.0 G100 ("VOS") là hệ điều hành máy tính để bàn được phát triển và duy trì bởi OS Support Team (hocdev.com). Chúng tôi tôn trọng quyền riêng tư của bạn và thiết kế VOS hoạt động cục bộ trên thiết bị mà không thu thập dữ liệu không cần thiết.
 
 2. Thông tin chúng tôi không thu thập
 Theo mặc định, VOS không thu thập, mua bán hay gửi tệp cá nhân, lịch sử duyệt web, thao tác bàn phím, dữ liệu sử dụng ứng dụng hoặc dữ liệu đo từ xa (telemetry) của bạn lên máy chủ bên ngoài.

@@ -1,4 +1,4 @@
-name: Build VOS Desktop 5.0 G240 ISO
+name: Build VOS Desktop 1.0 G100 ISO
 
 on:
   workflow_dispatch:
@@ -324,7 +324,7 @@ jobs:
               gh api -X DELETE "repos/${{ github.repository }}/actions/caches/${cid}" >/dev/null 2>&1 || true
             done || true
 
-      - name: 6. Chroot và cài đặt lõi VOS Desktop 5.0 G240
+      - name: 6. Chroot và cài đặt lõi VOS Desktop 1.0 G100
         run: |
           set -euo pipefail
           cleanup_mounts() {
@@ -363,7 +363,7 @@ jobs:
 
             apt-get update
 
-            # Cài bộ lõi giao diện VOS 5.0 G240 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
+            # Cài bộ lõi giao diện VOS Desktop 1.0 G100 (Found 4.0) & tiện ích Quốc tế (không kéo gói Recommends thừa)
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               found-desktop-environment \
               found-desktop found-tools found-backgrounds nemo nemo-data \
@@ -432,13 +432,13 @@ jobs:
             fi
 
             # Cá nhân hóa thông tin hệ điều hành từ Debian sang VOS
-            printf 'PRETTY_NAME=\"VOS Desktop 5.0\"\nNAME=\"VOS\"\nVERSION_ID=\"5.0\"\nVERSION=\"5.0 (G240)\"\nVERSION_CODENAME=g240\nID=vos\nID_LIKE=debian\nHOME_URL=\"https://linux.hocdev.com/\"\nSUPPORT_URL=\"https://linux.hocdev.com/\"\nBUG_REPORT_URL=\"https://linux.hocdev.com/\"\n' > /usr/lib/os-release
+            printf 'PRETTY_NAME=\"VOS Desktop 1.0 G100\"\nNAME=\"VOS Desktop\"\nVERSION_ID=\"1.0\"\nVERSION=\"1.0 G100\"\nVERSION_CODENAME=g100\nID=vos\nID_LIKE=debian\nHOME_URL=\"https://linux.hocdev.com/\"\nSUPPORT_URL=\"https://linux.hocdev.com/\"\nBUG_REPORT_URL=\"https://linux.hocdev.com/\"\n' > /usr/lib/os-release
             ln -sf ../usr/lib/os-release /etc/os-release
-            printf 'DISTRIB_ID=VOS\nDISTRIB_RELEASE=5.0\nDISTRIB_CODENAME=g240\nDISTRIB_DESCRIPTION=\"VOS Desktop 5.0\"\n' > /etc/lsb-release
-            printf '%s\n\n' 'VOS Desktop 5.0 \n \l' > /etc/issue
-            printf 'VOS Desktop 5.0\n' > /etc/issue.net
+            printf 'DISTRIB_ID=VOS\nDISTRIB_RELEASE=1.0\nDISTRIB_CODENAME=g100\nDISTRIB_DESCRIPTION=\"VOS Desktop 1.0 G100\"\n' > /etc/lsb-release
+            printf '%s\n\n' 'VOS Desktop 1.0 G100 \n \l' > /etc/issue
+            printf 'VOS Desktop 1.0 G100\n' > /etc/issue.net
             mkdir -p /etc/default/grub.d
-            printf 'GRUB_DISTRIBUTOR=\"VOS\"\nGRUB_CMDLINE_LINUX_DEFAULT=\"quiet splash\"\n' > /etc/default/grub.d/10-vos-branding.cfg
+            printf 'GRUB_DISTRIBUTOR=\"VOS Desktop 1.0 G100\"\nGRUB_CMDLINE_LINUX_DEFAULT=\"quiet splash\"\n' > /etc/default/grub.d/10-vos-branding.cfg
 
             # Dọn dẹp cấu hình tạm và bộ nhớ đệm trước khi đóng gói ISO
             apt-get clean
@@ -492,7 +492,7 @@ jobs:
           sudo mkdir -p work/iso/{live,isolinux,boot/grub,EFI/boot,.disk}
           # Debian media readers use .disk/info. libosinfo matches the Live volume ID.
           mapfile -t base < "$RUNNER_TEMP/vos-base-info"
-          iso_label="VOS_5_0_G240"
+          iso_label="VOS_1_0_G100"
           if [[ ${base[0]} == debian ]]; then
             release=$(cat work/chroot/etc/debian_version)
             if [[ $release =~ ^([0-9]+)(\.[0-9]+)?(\.[0-9]+)?$ ]]; then
@@ -500,7 +500,7 @@ jobs:
               iso_label="d-live $live_version VO ${base[3]}"
             fi
           fi
-          printf '%s %s - VOS Desktop 5.0 G240 %s\n' "${base[1]}" "${base[2]}" "${base[3]}" \
+          printf '%s %s - VOS Desktop 1.0 G100 %s\n' "${base[1]}" "${base[2]}" "${base[3]}" \
             | sudo tee work/iso/.disk/info
 
           sudo mksquashfs work/chroot work/iso/live/filesystem.squashfs -comp zstd -Xcompression-level 15 -noappend
@@ -554,14 +554,14 @@ jobs:
           DEFAULT live
 
           LABEL live
-            MENU LABEL VOS Desktop 5.0 Live (kernel ${KVER_SHORT})
-            SAY "Booting VOS Desktop 5.0 Live (kernel ${KVER_SHORT})..."
+            MENU LABEL VOS Desktop 1.0 G100 Live (kernel ${KVER_SHORT})
+            SAY "Booting VOS Desktop 1.0 G100 Live (kernel ${KVER_SHORT})..."
             LINUX /live/vmlinuz
             APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash
 
           LABEL onlyinstall
-            MENU LABEL VOS Desktop 5.0 OnlyInstall (kernel ${KVER_SHORT})
-            SAY "Booting VOS Desktop 5.0 OnlyInstall Mode (kernel ${KVER_SHORT})..."
+            MENU LABEL VOS Desktop 1.0 G100 OnlyInstall (kernel ${KVER_SHORT})
+            SAY "Booting VOS Desktop 1.0 G100 OnlyInstall Mode (kernel ${KVER_SHORT})..."
             LINUX /live/vmlinuz
             APPEND initrd=/live/initrd.img boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash only-installer
 
@@ -605,12 +605,12 @@ jobs:
             export loopback
           fi
 
-          menuentry "VOS Desktop 5.0 Live (kernel ${KVER_SHORT})" {
+          menuentry "VOS Desktop 1.0 G100 Live (kernel ${KVER_SHORT})" {
             linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles "\${loopback}" components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash
             initrd /live/initrd.img
           }
 
-          menuentry "VOS Desktop 5.0 OnlyInstall (kernel ${KVER_SHORT})" {
+          menuentry "VOS Desktop 1.0 G100 OnlyInstall (kernel ${KVER_SHORT})" {
             linux /live/vmlinuz boot=live loglevel=0 plymouth.ignore-serial-consoles components hostname=VOS username=user user-fullname=VOS locales=en_US.UTF-8 quiet splash "\${loopback}" only-installer
             initrd /live/initrd.img
           }
@@ -644,7 +644,7 @@ jobs:
             -iso-level 3 \
             -full-iso9660-filenames \
             -volid "$iso_label" \
-            -appid "VOS Desktop 5.0 G240" \
+            -appid "VOS Desktop 1.0 G100" \
             -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin \
             -eltorito-boot isolinux/isolinux.bin \
             -no-emul-boot \
@@ -655,13 +655,13 @@ jobs:
             -e boot/grub/efi.img \
             -no-emul-boot \
             -isohybrid-gpt-basdat \
-            -output VOS-Desktop-5.0-G240-amd64.iso \
+            -output VOS-Desktop-1.0-G100-amd64.iso \
             work/iso
-          sudo chown "$(id -u):$(id -g)" VOS-Desktop-5.0-G240-amd64.iso
+          sudo chown "$(id -u):$(id -g)" VOS-Desktop-1.0-G100-amd64.iso
 
       - name: 8. Xuất bản tệp ISO lên GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: vos-5.0-g240-${{ github.run_number }}
-          name: "VOS Desktop 5.0 G240 Build #${{ github.run_number }}"
-          files: VOS-Desktop-5.0-G240-amd64.iso
+          tag_name: vos-1.0-g100-${{ github.run_number }}
+          name: "VOS Desktop 1.0 G100 Build #${{ github.run_number }}"
+          files: VOS-Desktop-1.0-G100-amd64.iso

@@ -8,6 +8,6 @@ Priority: optional
 Depends: libc6 (>= 2.34), libglib2.0-0 (>= 2.74), libgtk-3-0 (>= 3.24), parted, dosfstools, e2fsprogs, squashfs-tools, grub2-common, grub-pc-bin, grub-efi-amd64-bin, grub-efi-amd64-signed, shim-signed, efibootmgr, util-linux, polkitd, pkexec
 Replaces: calamares, calamares-settings-debian
 Conflicts: calamares
-Description: VOS Desktop System Installer
- Lightweight GTK3 system installer for VOS Desktop OS, reconstructed in C
+Description: VOS Desktop 1.0 G100 System Installer
+ Lightweight GTK3 system installer for VOS Desktop 1.0 G100, reconstructed in C
  with UEFI/BIOS partitioning, squashfs deployment, user setup, and GRUB2.

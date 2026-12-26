@@ -1,8 +1,8 @@
-VOS Desktop 5.0 Privacy Policy
+VOS Desktop 1.0 G100 Privacy Policy
 Last updated: December 2026
 
 1. Overview
-VOS Desktop 5.0 ("VOS") is a desktop operating system developed and maintained by the OS Support Team (hocdev.com). We respect your privacy and design VOS to operate locally on your device without unnecessary data collection.
+VOS Desktop 1.0 G100 ("VOS") is a desktop operating system developed and maintained by the OS Support Team (hocdev.com). We respect your privacy and design VOS to operate locally on your device without unnecessary data collection.
 
 2. Information We Do Not Collect
 By default, VOS does not collect, sell, or transmit your personal files, browsing history, keystrokes, application usage, or telemetry data to external servers.

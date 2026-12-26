@@ -1,11 +1,11 @@
-Thỏa Thuận Người Dùng VOS Desktop 5.0
+Thỏa Thuận Người Dùng VOS Desktop 1.0 G100
 Cập nhật lần cuối: Tháng 12 năm 2026
 
 1. Chấp nhận điều khoản
-Khi cài đặt, sao chép hoặc sử dụng VOS Desktop 5.0 ("VOS"), bạn đồng ý với các điều khoản trong Thỏa thuận người dùng này. Nếu không đồng ý, vui lòng ngừng sử dụng hệ thống.
+Khi cài đặt, sao chép hoặc sử dụng VOS Desktop 1.0 G100 ("VOS"), bạn đồng ý với các điều khoản trong Thỏa thuận người dùng này. Nếu không đồng ý, vui lòng ngừng sử dụng hệ thống.
 
 2. Thành phần mã nguồn mở và giấy phép
-VOS Desktop 5.0 được xây dựng trên nền tảng Debian GNU/Linux và bao gồm nhiều thành phần phần mềm tự do, mã nguồn mở theo các giấy phép như GNU General Public License (GPL), GNU Lesser General Public License (LGPL), MIT, BSD, Apache và các giấy phép mã nguồn mở khác. Không có điều khoản nào trong thỏa thuận này làm hạn chế các quyền mà các giấy phép mã nguồn mở tương ứng cấp cho bạn. Văn bản giấy phép của từng gói phần mềm được lưu tại /usr/share/doc/.
+VOS Desktop 1.0 G100 được xây dựng trên nền tảng Debian GNU/Linux và bao gồm nhiều thành phần phần mềm tự do, mã nguồn mở theo các giấy phép như GNU General Public License (GPL), GNU Lesser General Public License (LGPL), MIT, BSD, Apache và các giấy phép mã nguồn mở khác. Không có điều khoản nào trong thỏa thuận này làm hạn chế các quyền mà các giấy phép mã nguồn mở tương ứng cấp cho bạn. Văn bản giấy phép của từng gói phần mềm được lưu tại /usr/share/doc/.
 
 3. Quyền sử dụng
 Bạn được phép cài đặt, vận hành và sử dụng VOS cho mục đích cá nhân, học tập hoặc thương mại theo đúng quy định pháp luật hiện hành và điều khoản giấy phép của các gói phần mềm đi kèm.
@@ -14,7 +14,7 @@ Bạn được phép cài đặt, vận hành và sử dụng VOS cho mục đí
 Bạn chịu trách nhiệm sao lưu dữ liệu quan trọng, bảo mật tài khoản và mật khẩu trên thiết bị, cũng như tuân thủ pháp luật hiện hành và điều khoản giấy phép của bên thứ ba khi cài đặt thêm phần mềm.
 
 5. Miễn trừ bảo đảm
-VOS Desktop 5.0 được cung cấp theo nguyên trạng ("AS IS"), không kèm theo bất kỳ bảo đảm nào dưới dạng minh thị hay ngụ ý, bao gồm nhưng không giới hạn ở khả năng thương mại, sự phù hợp cho một mục đích cụ thể hoặc không vi phạm quyền sở hữu.
+VOS Desktop 1.0 G100 được cung cấp theo nguyên trạng ("AS IS"), không kèm theo bất kỳ bảo đảm nào dưới dạng minh thị hay ngụ ý, bao gồm nhưng không giới hạn ở khả năng thương mại, sự phù hợp cho một mục đích cụ thể hoặc không vi phạm quyền sở hữu.
 
 6. Giới hạn trách nhiệm
 Trong phạm vi tối đa được pháp luật hiện hành cho phép, OS Support Team và các cộng tác viên không chịu trách nhiệm đối với bất kỳ thiệt hại trực tiếp, gián tiếp, ngẫu nhiên hoặc hệ quả nào phát sinh từ việc sử dụng hoặc không thể sử dụng phần mềm này.

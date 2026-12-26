@@ -1,4 +1,5 @@
 #include "installer.h"
+#define VOS_PRODUCT "VOS Desktop 1.0 G100"
 #define INSTALLER_ICON "/usr/share/pixmaps/install-vos.png"
 
 #include <stdio.h>
@@ -181,7 +182,7 @@ static gboolean on_idle_done(gpointer data) {
     if (d->success) {
         gtk_label_set_text(GTK_LABEL(d->app->lbl_done_title), "Installation Complete");
         gtk_label_set_text(GTK_LABEL(d->app->lbl_done_desc),
-                           "VOS Desktop has been installed on your computer.\nYou can restart now or continue testing the live environment.");
+                           VOS_PRODUCT " has been installed on your computer.\nYou can restart now or continue testing the live environment.");
     } else {
         gtk_label_set_text(GTK_LABEL(d->app->lbl_done_title), "Installation Failed");
         gtk_label_set_text(GTK_LABEL(d->app->lbl_done_desc),
@@ -353,7 +354,9 @@ static GtkWidget *build_sidebar(AppState *app) {
     gtk_image_set_pixel_size(GTK_IMAGE(logo), 64);
     gtk_box_pack_start(GTK_BOX(side), logo, FALSE, FALSE, 4);
 
-    GtkWidget *title = gtk_label_new("VOS Desktop");
+    GtkWidget *title = gtk_label_new(VOS_PRODUCT);
+    gtk_label_set_line_wrap(GTK_LABEL(title), TRUE);
+    gtk_label_set_justify(GTK_LABEL(title), GTK_JUSTIFY_CENTER);
     gtk_style_context_add_class(gtk_widget_get_style_context(title), "sidebar-title");
     gtk_box_pack_start(GTK_BOX(side), title, FALSE, FALSE, 8);
 
@@ -378,7 +381,7 @@ static GtkWidget *build_welcome_page(AppState *app) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
     gtk_container_set_border_width(GTK_CONTAINER(box), 20);
 
-    GtkWidget *hdr = gtk_label_new("Welcome to VOS Desktop Installer");
+    GtkWidget *hdr = gtk_label_new("Welcome to " VOS_PRODUCT " Installer");
     gtk_style_context_add_class(gtk_widget_get_style_context(hdr), "page-title");
     gtk_widget_set_halign(hdr, GTK_ALIGN_START);
     gtk_box_pack_start(GTK_BOX(box), hdr, FALSE, FALSE, 0);
@@ -510,7 +513,7 @@ static GtkWidget *build_install_page(AppState *app) {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
     gtk_container_set_border_width(GTK_CONTAINER(box), 20);
 
-    GtkWidget *hdr = gtk_label_new("Installing VOS Desktop...");
+    GtkWidget *hdr = gtk_label_new("Installing " VOS_PRODUCT "...");
     gtk_style_context_add_class(gtk_widget_get_style_context(hdr), "page-title");
     gtk_widget_set_halign(hdr, GTK_ALIGN_START);
     gtk_box_pack_start(GTK_BOX(box), hdr, FALSE, FALSE, 0);
@@ -582,7 +585,7 @@ int main(int argc, char **argv) {
     app.disks = vos_installer_list_disks();
 
     app.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-    gtk_window_set_title(GTK_WINDOW(app.window), "VOS Desktop Installer");
+    gtk_window_set_title(GTK_WINDOW(app.window), VOS_PRODUCT " Installer");
     if (gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "install-vos"))
         gtk_window_set_icon_name(GTK_WINDOW(app.window), "install-vos");
     else

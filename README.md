@@ -1,6 +1,6 @@
-# VOS Desktop 5.0 G240 — International Edition
+# VOS Desktop 1.0 G100 — International Edition
 
-Build tự động tệp ISO **VOS Desktop 5.0 (G240 - Found 4.0)** bản Quốc tế trên nền **Debian 13 (Trixie)** qua GitHub Actions.
+Build tự động tệp ISO **VOS Desktop 1.0 G100 (Found 4.0)** bản Quốc tế trên nền **Debian 13 (Trixie)** qua GitHub Actions.
 
 ## Thành phần
 - `custom-debs/` chứa các gói Debian dựng sẵn cho VOS.
@@ -12,7 +12,7 @@ Build tự động tệp ISO **VOS Desktop 5.0 (G240 - Found 4.0)** bản Quốc
 ## Kiểm tra nhận diện ISO trên VirtualBox cho Windows
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\check-virtualbox-iso.ps1 .\VOS-Desktop-5.0-G240-amd64.iso
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\check-virtualbox-iso.ps1 .\VOS-Desktop-1.0-G100-amd64.iso
 ```
 
 VirtualBox có thể trả về `E_NOTIMPL` dù đã nhận diện được Linux. Script báo `Partial` khi có đủ tên bản phân phối, phiên bản và loại máy khách Linux 64-bit hợp lệ. Nếu thiếu thông tin hoặc không đọc được ISO, kiểm tra sẽ thất bại. Bước này chỉ đọc ISO, không cài hệ điều hành.
