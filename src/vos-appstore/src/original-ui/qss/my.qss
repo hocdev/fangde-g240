@@ -34,7 +34,7 @@ QPushButton#close_pushButton,QPushButton#task_manager_close_pushButton,QPushButt
     border: none;
     border-radius: 8px;
 }
-QPushButton#close_pushButton:hover,QPushButton#task_manager_close_pushButton:hover,QPushButton#set_close_pushButton:hover{
+QPushButton#close_pushButton:hover,QPushButton#close_pushButton[hovered="true"],QPushButton#task_manager_close_pushButton:hover,QPushButton#task_manager_close_pushButton[hovered="true"],QPushButton#set_close_pushButton:hover{
     border-radius: 8px;
     background: #e84a5f;
 }
@@ -49,7 +49,7 @@ QPushButton#max_pushButton,QPushButton#min_pushButton{
     border: none;
     border-radius: 8px;
 }
-QPushButton#max_pushButton:hover,QPushButton#min_pushButton:hover{
+QPushButton#max_pushButton:hover,QPushButton#max_pushButton[hovered="true"],QPushButton#min_pushButton:hover,QPushButton#min_pushButton[hovered="true"]{
     border-radius: 8px;
     background: rgba(25, 44, 64, 0.08);
 }

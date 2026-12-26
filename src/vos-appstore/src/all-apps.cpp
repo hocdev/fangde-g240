@@ -2,7 +2,9 @@
 #include <QApplication>
 #include <QButtonGroup>
 #include <QComboBox>
+#include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QCheckBox>
 #include <QDir>
 #include <QFrame>
@@ -490,7 +492,11 @@ public:
         maximizeButton = addControl("max_pushButton", label("Maximize", "Phóng to", "最大化"),
                    [this] { isMaximized() ? showNormal() : showMaximized(); });
         closeButton = addControl("close_pushButton", label("Close", "Đóng", "关闭"), [this] { close(); });
-        closeButton->installEventFilter(this);
+        for (auto *btn : {minimizeButton, maximizeButton, closeButton}) {
+            btn->setAttribute(Qt::WA_Hover, true);
+            btn->setMouseTracking(true);
+            btn->installEventFilter(this);
+        }
         syncSystemWindowIcons();
         layout->addWidget(header);
         layout->addWidget(&pagesStack, 1);
@@ -750,82 +756,86 @@ public:
             }
         });
         updateActions();
+        for (auto *button : findChildren<QAbstractButton *>()) button->setCursor(Qt::PointingHandCursor);
+        fitCategories();
 
-        request("category/softwareCategory/queryAllList", {}, [this](const QJsonValue &result) {
-            for (const auto &entry : result.toArray()) {
-                const auto category = entry.toObject();
-                const auto id = category.value("id").toString();
-                if (!id.isEmpty()) {
-                    const auto title = category.value("title").toString();
-                    categories.addItem(title, id);
-                    addCategoryChip(title, categories.count() - 1);
-                }
-            }
-        });
-        request("drive/driveCategory/queryAllList", {}, [this](const QJsonValue &result) {
-            for (const auto &entry : result.toArray()) {
-                const auto category = entry.toObject();
-                const auto id = category.value("id").toString();
-                if (id.isEmpty()) continue;
-                const auto translated = category.value("entitle").toString();
-                const auto title = locale.language() != QLocale::Chinese && !translated.isEmpty()
-                    ? translated : category.value("title").toString(category.value("name").toString());
-                auto *button = new QToolButton(&driverPanel);
-                button->setCursor(Qt::PointingHandCursor);
-                button->setText(title);
-                button->setToolTip(title);
-                button->setCheckable(true);
-                button->setFixedSize(100, 24);
-                driverChips.addButton(button, driverChips.buttons().size());
-                if (driverCategory.isEmpty()) {
-                    driverCategory = id;
-                    driverCategoryTitle = title;
-                    button->setChecked(true);
-                }
-                connect(button, &QToolButton::clicked, this, [this, id, title] {
-                    driverCategory = id;
-                    driverCategoryTitle = title;
-                    loadApps(1);
-                });
-            }
-            fitCategories();
-            if (!checkCatalogue && sections.currentIndex() == 2 && !driverCategory.isEmpty()) loadApps(1);
-        });
-        request("software/group/queryAllList", {}, [this](const QJsonValue &result) {
-            for (const auto &entry : result.toArray()) {
-                const auto group = entry.toObject();
-                const auto id = group.value("id").toString();
-                const auto translation = group.value("entitle").toString();
-                if (!id.isEmpty()) {
-                    const auto title = locale.language() == QLocale::Chinese || translation.isEmpty()
-                                     ? group.value("title").toString() : translation;
-                    sections.addItem(title, id);
-                    sections.setItemData(sections.count() - 1, group.value("image").toString(), Qt::UserRole + 1);
-                    if (translation == "Must-haves") {
-                        mustHavesSection = sections.count() - 1;
-                    } else if (translation == "Office") {
-                        officeSection = sections.count() - 1;
-                    } else if (translation == "Tools") {
-                        toolsSection = sections.count() - 1;
+        /* Defer initial network requests and QNetworkAccessManager init until after
+         * the window is shown so the UI appears immediately on launch. */
+        QTimer::singleShot(0, this, [this, checkSection] {
+            request("category/softwareCategory/queryAllList", {}, [this](const QJsonValue &result) {
+                for (const auto &entry : result.toArray()) {
+                    const auto category = entry.toObject();
+                    const auto id = category.value("id").toString();
+                    if (!id.isEmpty()) {
+                        const auto title = category.value("title").toString();
+                        categories.addItem(title, id);
+                        addCategoryChip(title, categories.count() - 1);
                     }
                 }
-            }
-            int row = 1;
-            for (const auto section : {mustHavesSection, officeSection, mustHavesSection, officeSection, toolsSection}) {
-                if (section >= 0) {
-                    addNavigationItem(section, row, row >= 3);
-                    ++row;
+            });
+            request("drive/driveCategory/queryAllList", {}, [this](const QJsonValue &result) {
+                for (const auto &entry : result.toArray()) {
+                    const auto category = entry.toObject();
+                    const auto id = category.value("id").toString();
+                    if (id.isEmpty()) continue;
+                    const auto translated = category.value("entitle").toString();
+                    const auto title = locale.language() != QLocale::Chinese && !translated.isEmpty()
+                        ? translated : category.value("title").toString(category.value("name").toString());
+                    auto *button = new QToolButton(&driverPanel);
+                    button->setCursor(Qt::PointingHandCursor);
+                    button->setText(title);
+                    button->setToolTip(title);
+                    button->setCheckable(true);
+                    button->setFixedSize(100, 24);
+                    driverChips.addButton(button, driverChips.buttons().size());
+                    if (driverCategory.isEmpty()) {
+                        driverCategory = id;
+                        driverCategoryTitle = title;
+                        button->setChecked(true);
+                    }
+                    connect(button, &QToolButton::clicked, this, [this, id, title] {
+                        driverCategory = id;
+                        driverCategoryTitle = title;
+                        loadApps(1);
+                    });
                 }
-            }
+                fitCategories();
+                if (!checkCatalogue && sections.currentIndex() == 2 && !driverCategory.isEmpty()) loadApps(1);
+            });
+            request("software/group/queryAllList", {}, [this](const QJsonValue &result) {
+                for (const auto &entry : result.toArray()) {
+                    const auto group = entry.toObject();
+                    const auto id = group.value("id").toString();
+                    const auto translation = group.value("entitle").toString();
+                    if (!id.isEmpty()) {
+                        const auto title = locale.language() == QLocale::Chinese || translation.isEmpty()
+                                         ? group.value("title").toString() : translation;
+                        sections.addItem(title, id);
+                        sections.setItemData(sections.count() - 1, group.value("image").toString(), Qt::UserRole + 1);
+                        if (translation == "Must-haves") {
+                            mustHavesSection = sections.count() - 1;
+                        } else if (translation == "Office") {
+                            officeSection = sections.count() - 1;
+                        } else if (translation == "Tools") {
+                            toolsSection = sections.count() - 1;
+                        }
+                    }
+                }
+                int row = 1;
+                for (const auto section : {mustHavesSection, officeSection, mustHavesSection, officeSection, toolsSection}) {
+                    if (section >= 0) {
+                        addNavigationItem(section, row, row >= 3);
+                        ++row;
+                    }
+                }
+            });
+            if (checkSection < 0)
+                sections.setCurrentIndex(1);
+            else if (checkSection > 0)
+                sections.setCurrentIndex(checkSection);
+            else
+                loadApps(1);
         });
-        for (auto *button : findChildren<QAbstractButton *>()) button->setCursor(Qt::PointingHandCursor);
-        if (checkSection < 0)
-            sections.setCurrentIndex(1);
-        else if (checkSection > 0)
-            sections.setCurrentIndex(checkSection);
-        else
-            loadApps(1);
-        fitCategories();
     }
 
     ~AllApps() override
@@ -864,12 +874,27 @@ protected:
     }
     bool eventFilter(QObject *object, QEvent *event) override
     {
-        if (object == closeButton || object == taskCloseButton) {
+        if (object == minimizeButton || object == maximizeButton ||
+            object == closeButton || object == taskCloseButton) {
             auto *btn = qobject_cast<QPushButton *>(object);
-            if (btn && (event->type() == QEvent::Enter || event->type() == QEvent::MouseButtonPress)) {
-                btn->setIcon(systemCloseHoverIcon);
-            } else if (btn && (event->type() == QEvent::Leave || event->type() == QEvent::MouseButtonRelease)) {
-                btn->setIcon(systemCloseIcon);
+            const auto t = event->type();
+            if (btn && (t == QEvent::Enter || t == QEvent::HoverEnter || t == QEvent::MouseButtonPress)) {
+                btn->setProperty("hovered", true);
+                btn->style()->unpolish(btn);
+                btn->style()->polish(btn);
+                if (object == closeButton || object == taskCloseButton) {
+                    btn->setIcon(systemCloseHoverIcon);
+                }
+                btn->update();
+            } else if (btn && (t == QEvent::Leave || t == QEvent::HoverLeave || t == QEvent::MouseButtonRelease)) {
+                const bool stillHover = (t == QEvent::MouseButtonRelease) && btn->underMouse();
+                btn->setProperty("hovered", stillHover);
+                btn->style()->unpolish(btn);
+                btn->style()->polish(btn);
+                if (object == closeButton || object == taskCloseButton) {
+                    btn->setIcon(stillHover ? systemCloseHoverIcon : systemCloseIcon);
+                }
+                btn->update();
             }
         }
         if (object == navigationList.viewport()) {
@@ -1107,6 +1132,20 @@ private:
 
         const int bw = 200;
         const int bh = qMax(64, int(double(bw) * screenSize.height() / qMax(1, screenSize.width())));
+        const QFileInfo fi(path);
+        const QString cachePath = QDir::tempPath() + QStringLiteral("/vos-mica-%1-%2x%3.png")
+            .arg(QString::number(qHash(path + QString::number(fi.lastModified().toSecsSinceEpoch())), 16))
+            .arg(bw).arg(bh);
+        if (QFile::exists(cachePath)) {
+            QPixmap cached(cachePath);
+            if (!cached.isNull()) {
+                micaPixmap = cached;
+                micaSize = screenSize;
+                micaUri = uri;
+                return micaPixmap;
+            }
+        }
+
         QImageReader reader(path);
         reader.setScaledSize(QSize(bw, bh));
         QImage img = reader.read();
@@ -1126,7 +1165,10 @@ private:
             bits[i * 4 + 3] = 255;
         }
 
-        micaPixmap = QPixmap::fromImage(img.scaled(screenSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+        /* Keep blurred backdrop compact (200xBH) and let QPainter scale during blit,
+         * avoiding expensive full-screen CPU SmoothTransformation on startup. */
+        img.save(cachePath, "PNG");
+        micaPixmap = QPixmap::fromImage(img);
         micaSize = screenSize;
         micaUri = uri;
         return micaPixmap;
@@ -1160,9 +1202,10 @@ private:
         const QPixmap mica = ensureMicaBackdrop(screenGeo.size());
         if (!mica.isNull()) {
             const QPoint rawOffset = frameGeometry().topLeft() - screenGeo.topLeft();
-            const int ox = qBound(0, rawOffset.x(), qMax(0, mica.width() - width()));
-            const int oy = qBound(0, rawOffset.y(), qMax(0, mica.height() - height()));
-            painter.drawPixmap(-ox, -oy, mica);
+            const int ox = qBound(0, rawOffset.x(), qMax(0, screenGeo.width() - width()));
+            const int oy = qBound(0, rawOffset.y(), qMax(0, screenGeo.height() - height()));
+            painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+            painter.drawPixmap(QRect(-ox, -oy, screenGeo.width(), screenGeo.height()), mica);
         } else {
             painter.fillPath(border, QColor("#eef5fc"));
         }
@@ -1409,6 +1452,8 @@ private:
         close->setObjectName("task_manager_close_pushButton");
         close->setAccessibleName(label("Close", "Đóng", "关闭"));
         close->setFixedSize(30, 30);
+        close->setAttribute(Qt::WA_Hover, true);
+        close->setMouseTracking(true);
         close->installEventFilter(this);
         close->setIcon(systemCloseIcon);
         close->setIconSize(QSize(16, 16));
@@ -2666,5 +2711,7 @@ int main(int argc, char **argv)
     if (preview) window.setWindowTitle(QStringLiteral("VOS Store (Preview)"));
     window.resize(768, 528);
     window.show();
+    window.raise();
+    window.activateWindow();
     return app.exec();
 }
