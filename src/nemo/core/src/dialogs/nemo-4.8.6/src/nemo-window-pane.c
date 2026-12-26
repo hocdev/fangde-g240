@@ -244,6 +244,16 @@ path_bar_location_changed_callback (GtkWidget *widget,
 {
 	nemo_window_set_active_pane (pane->window, pane);
 
+	/* Clicking the current folder breadcrumb switches to the text location bar
+	 * so long paths can always be edited/copied with one click. */
+	if (pane->active_slot != NULL &&
+	    pane->active_slot->location != NULL &&
+	    location != NULL &&
+	    g_file_equal (pane->active_slot->location, location)) {
+		nemo_toolbar_set_show_location_entry (NEMO_TOOLBAR (pane->tool_bar), TRUE);
+		return;
+	}
+
 	nemo_window_slot_open_location (pane->active_slot, location, 0);
 }
 

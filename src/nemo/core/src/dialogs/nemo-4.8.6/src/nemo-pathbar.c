@@ -611,9 +611,11 @@ nemo_path_bar_size_allocate (GtkWidget     *widget,
         }
     }
 
-    largest_width = allocation->width;
+    gint available_width = allocation->width > 120 ? allocation->width - 40 : allocation->width;
 
-    if (width <= allocation->width && !need_sliders) {
+    largest_width = available_width;
+
+    if (width <= available_width && !need_sliders) {
         if (path_bar->priv->fake_root) {
             pathbar_root_button = path_bar->priv->fake_root;
         } else {
@@ -654,7 +656,7 @@ nemo_path_bar_size_allocate (GtkWidget     *widget,
             child = BUTTON_DATA (list->data)->button;
             gtk_widget_get_preferred_size (child, NULL, &child_requisition);
 
-            if (width + child_requisition.width + slider_space > allocation->width) {
+            if (width + child_requisition.width + slider_space > available_width) {
                 reached_end = TRUE;
                 if (button_count == 1) {
                     /* Display two Buttons if they fit shrinked */
@@ -688,7 +690,7 @@ nemo_path_bar_size_allocate (GtkWidget     *widget,
             child = BUTTON_DATA (pathbar_root_button->next->data)->button;
             gtk_widget_get_preferred_size (child, NULL, &child_requisition);
 
-            if (width + child_requisition.width + slider_space > allocation->width) {
+            if (width + child_requisition.width + slider_space > available_width) {
                 reached_end = TRUE;
                 if (button_count == 1) {
             	    gtk_widget_get_preferred_size (child, &child_requisition_min, NULL);
@@ -752,7 +754,7 @@ nemo_path_bar_size_allocate (GtkWidget     *widget,
             }
         } else {
             if (need_sliders && direction == GTK_TEXT_DIR_LTR) {
-                if (child_allocation.x + child_allocation.width + path_bar->priv->slider_width > allocation->x + allocation->width) {
+                if (child_allocation.x + child_allocation.width + path_bar->priv->slider_width > allocation->x + available_width) {
                     break;
                 }
             }
