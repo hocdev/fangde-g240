@@ -878,7 +878,7 @@ update_day_view (AppletCalendar *calendar, gboolean isForceLoad, GTimeSpan chang
 
     GDateTime *selectedDate =
         g_date_time_new_local (priv->selected_year, priv->selected_month, priv->selected_day_of_month, 1, 1, 1);
-    gchar *dateLabelText = g_date_time_format (selectedDate, "%Y %b");
+    gchar *dateLabelText = g_date_time_format (selectedDate, _("%B %Y"));
     st_button_set_label (ST_BUTTON (priv->view_type_switch), dateLabelText);
     g_date_time_unref (selectedDate);
     g_free (dateLabelText);
