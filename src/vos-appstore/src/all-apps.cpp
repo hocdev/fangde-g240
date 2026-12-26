@@ -3,6 +3,7 @@
 #include <QButtonGroup>
 #include <QComboBox>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QCheckBox>
@@ -20,6 +21,7 @@
 #include <QListWidget>
 #include <QLocale>
 #include <QNetworkAccessManager>
+#include <QNetworkProxyFactory>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPersistentModelIndex>
@@ -1263,6 +1265,15 @@ private:
         if (self) self->syncSystemWindowIcons();
     }
 
+    static QIcon loadSystemActionIcon(const QString &themeName, const QString &iconName)
+    {
+        const QString directPng = QStringLiteral("/usr/share/icons/%1/actions/16/%2.png").arg(themeName, iconName);
+        if (QFile::exists(directPng)) return QIcon(directPng);
+        const QString directSvg = QStringLiteral("/usr/share/icons/%1/actions/symbolic/%2.svg").arg(themeName, iconName);
+        if (QFile::exists(directSvg)) return QIcon(directSvg);
+        return QIcon::fromTheme(iconName);
+    }
+
     void syncSystemWindowIcons()
     {
         if (!interfaceSettings) {
@@ -1286,11 +1297,11 @@ private:
         }
 
         const QSize iconSz(16, 16);
-        const QIcon minIc = QIcon::fromTheme(QStringLiteral("window-minimize-symbolic"));
-        const QIcon maxIc = QIcon::fromTheme(isMaximized()
+        const QIcon minIc = loadSystemActionIcon(themeName, QStringLiteral("window-minimize-symbolic"));
+        const QIcon maxIc = loadSystemActionIcon(themeName, isMaximized()
             ? QStringLiteral("window-restore-symbolic")
             : QStringLiteral("window-maximize-symbolic"));
-        systemCloseIcon = QIcon::fromTheme(QStringLiteral("window-close-symbolic"));
+        systemCloseIcon = loadSystemActionIcon(themeName, QStringLiteral("window-close-symbolic"));
         systemCloseHoverIcon = tintIconWhite(systemCloseIcon);
 
         if (minimizeButton) {
@@ -2684,17 +2695,37 @@ int main(int argc, char **argv)
         const auto path = desktopLauncher(listing.readAllStandardOutput());
         return path.isEmpty() ? 1 : QProcess::execute("/usr/bin/gio", {"launch", path});
     }
+    QElapsedTimer bootTimer;
+    const bool logTiming = qEnvironmentVariableIntValue("VOS_STORE_TIMING") > 0;
+    if (logTiming) bootTimer.start();
+    qputenv("QT_BEARER_POLL_TIMEOUT", "-1");
+    QNetworkProxyFactory::setUseSystemConfiguration(false);
     QApplication app(argc, argv);
+    if (logTiming) fprintf(stderr, "[store-timing] QApplication: %lld ms\n", bootTimer.elapsed());
     const bool preview = app.arguments().contains(QStringLiteral("--preview"));
     app.setDesktopFileName(preview ? QStringLiteral("vos-store-preview") : QStringLiteral("vos-appstore"));
     auto refreshIcon = +[](GSettings *settings, const gchar *, gpointer) {
+        QString themeName = QStringLiteral("Found");
         if (settings) {
             gchar *theme = g_settings_get_string(settings, "icon-theme");
-            QIcon::setThemeName(QString::fromUtf8(theme));
+            if (theme && *theme) themeName = QString::fromUtf8(theme);
             g_free(theme);
         }
-        QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("vos-appstore"),
-            QIcon(QStringLiteral("/usr/share/pixmaps/cdos-appstore.png"))));
+        QIcon::setThemeName(themeName);
+        QIcon appIcon;
+        for (const QString &candidate : {
+                 QStringLiteral("/usr/share/icons/%1/apps/48/vos-appstore.png").arg(themeName),
+                 QStringLiteral("/usr/share/icons/%1/apps/128/vos-appstore.png").arg(themeName),
+                 QStringLiteral("/usr/share/pixmaps/cdos-appstore.png")}) {
+            if (QFile::exists(candidate)) {
+                appIcon = QIcon(candidate);
+                break;
+            }
+        }
+        if (appIcon.isNull()) {
+            appIcon = QIcon::fromTheme(QStringLiteral("vos-appstore"));
+        }
+        QApplication::setWindowIcon(appIcon);
     };
     g_autoptr(GSettingsSchema) schema = g_settings_schema_source_lookup(
         g_settings_schema_source_get_default(), "org.cdos.desktop.interface", TRUE);
@@ -2702,16 +2733,19 @@ int main(int argc, char **argv)
     if (settings)
         g_signal_connect(settings, "changed::icon-theme", G_CALLBACK(refreshIcon), nullptr);
     refreshIcon(settings, nullptr, nullptr);
+    if (logTiming) fprintf(stderr, "[store-timing] refreshIcon: %lld ms\n", bootTimer.elapsed());
     const QStringList checks{"--check-catalogue", "--check-hot-apps", "--check-drivers", "--check-my-apps"};
     int checkSection = -1;
     for (int i = 0; i < checks.size(); ++i)
         if (app.arguments().contains(checks.at(i))) { checkSection = i; break; }
     AllApps window(checkSection);
+    if (logTiming) fprintf(stderr, "[store-timing] AllApps(): %lld ms\n", bootTimer.elapsed());
     if (checkSection >= 0) return app.exec();
     if (preview) window.setWindowTitle(QStringLiteral("VOS Store (Preview)"));
     window.resize(768, 528);
     window.show();
     window.raise();
     window.activateWindow();
+    if (logTiming) fprintf(stderr, "[store-timing] show(): %lld ms\n", bootTimer.elapsed());
     return app.exec();
 }
