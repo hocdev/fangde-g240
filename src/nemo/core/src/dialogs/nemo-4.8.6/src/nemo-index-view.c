@@ -1617,6 +1617,8 @@ nemo_index_view_init (NemoIndexView *index_view)
     g_signal_connect_object (nemo_desktop_preferences, "changed::" NEMO_PREFERENCES_DESKTOP_COMPUTER_NAME,
                              G_CALLBACK (desktop_link_labels_changed), index_view, 0);
 
+    gtk_widget_set_no_show_all (details->xdg_box, TRUE);
+    gtk_widget_hide (details->xdg_box);
     gtk_widget_show_all (GTK_WIDGET (index_view));
     g_free (home);
 }

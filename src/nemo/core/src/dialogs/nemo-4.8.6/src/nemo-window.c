@@ -673,22 +673,29 @@ vos_mica_bg_changed_cb (GSettings  *settings,
 static void
 vos_mica_box_blur_rgba (guchar *src, guchar *tmp, int w, int h, int radius)
 {
-	int x, y, c;
+	int x, y;
+	gsize c;
 	int div = radius * 2 + 1;
+
+	if (w <= 0 || h <= 0 || radius <= 0) {
+		return;
+	}
+
+	gsize wu = (gsize) w;
 
 	/* Horizontal pass */
 	for (y = 0; y < h; y++) {
-		int row = y * w * 4;
+		gsize row = (gsize) y * wu * 4;
 		for (c = 0; c < 4; c++) {
 			int sum = 0;
 			for (int k = -radius; k <= radius; k++) {
-				int sx = CLAMP (k, 0, w - 1);
+				gsize sx = (gsize) CLAMP (k, 0, w - 1);
 				sum += src[row + sx * 4 + c];
 			}
 			for (x = 0; x < w; x++) {
-				tmp[row + x * 4 + c] = (guchar) (sum / div);
-				int x_out = CLAMP (x - radius, 0, w - 1);
-				int x_in  = CLAMP (x + radius + 1, 0, w - 1);
+				tmp[row + (gsize) x * 4 + c] = (guchar) (sum / div);
+				gsize x_out = (gsize) CLAMP (x - radius, 0, w - 1);
+				gsize x_in  = (gsize) CLAMP (x + radius + 1, 0, w - 1);
 				sum += src[row + x_in * 4 + c] - src[row + x_out * 4 + c];
 			}
 		}
@@ -696,17 +703,18 @@ vos_mica_box_blur_rgba (guchar *src, guchar *tmp, int w, int h, int radius)
 
 	/* Vertical pass */
 	for (x = 0; x < w; x++) {
+		gsize xu = (gsize) x;
 		for (c = 0; c < 4; c++) {
 			int sum = 0;
 			for (int k = -radius; k <= radius; k++) {
-				int sy = CLAMP (k, 0, h - 1);
-				sum += tmp[(sy * w + x) * 4 + c];
+				gsize sy = (gsize) CLAMP (k, 0, h - 1);
+				sum += tmp[(sy * wu + xu) * 4 + c];
 			}
 			for (y = 0; y < h; y++) {
-				src[(y * w + x) * 4 + c] = (guchar) (sum / div);
-				int y_out = CLAMP (y - radius, 0, h - 1);
-				int y_in  = CLAMP (y + radius + 1, 0, h - 1);
-				sum += tmp[(y_in * w + x) * 4 + c] - tmp[(y_out * w + x) * 4 + c];
+				src[((gsize) y * wu + xu) * 4 + c] = (guchar) (sum / div);
+				gsize y_out = (gsize) CLAMP (y - radius, 0, h - 1);
+				gsize y_in  = (gsize) CLAMP (y + radius + 1, 0, h - 1);
+				sum += tmp[(y_in * wu + xu) * 4 + c] - tmp[(y_out * wu + xu) * 4 + c];
 			}
 		}
 	}
@@ -770,6 +778,9 @@ vos_mica_ensure_surface (gint target_w, gint target_h)
 
 	int w = gdk_pixbuf_get_width (small_pb);
 	int h = gdk_pixbuf_get_height (small_pb);
+	if (w <= 0 || h <= 0) {
+		return NULL;
+	}
 	int stride = gdk_pixbuf_get_rowstride (small_pb);
 	guchar *pixels = gdk_pixbuf_get_pixels (small_pb);
 	g_autofree guchar *buf = g_malloc ((gsize) w * h * 4);

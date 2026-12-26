@@ -1487,8 +1487,13 @@ vos_normalize_icon_visual_size (GdkPixbuf *pixbuf,
 	gint desired_vis, new_w, new_h, off_x, off_y;
 	GdkPixbuf *cropped, *scaled, *canvas;
 
-	if (pixbuf == NULL || target_px < 24 || !gdk_pixbuf_get_has_alpha (pixbuf)) {
-		return pixbuf;
+	if (pixbuf == NULL) {
+		return NULL;
+	}
+	if (target_px < 24 || !gdk_pixbuf_get_has_alpha (pixbuf)) {
+		GdkPixbuf *s = gdk_pixbuf_scale_simple (pixbuf, target_px, target_px, GDK_INTERP_HYPER);
+		g_object_unref (pixbuf);
+		return s;
 	}
 
 	w = gdk_pixbuf_get_width (pixbuf);
@@ -1527,9 +1532,11 @@ vos_normalize_icon_visual_size (GdkPixbuf *pixbuf,
 	vis_max = MAX (vis_w, vis_h);
 	desired_vis = (gint) (target_px * 0.90 + 0.5);
 
-	/* Only upscale icons that have noticeably more transparent margin than normal */
-	if (vis_max >= (gint) (target_px * 0.84) || vis_max <= 4) {
-		return pixbuf;
+	/* Icons with normal margins: just downscale whole image to target */
+	if (vis_max >= (gint) (w * 0.84) || vis_max <= 4) {
+		GdkPixbuf *s = gdk_pixbuf_scale_simple (pixbuf, target_px, target_px, GDK_INTERP_HYPER);
+		g_object_unref (pixbuf);
+		return s;
 	}
 
 	cropped = gdk_pixbuf_new_subpixbuf (pixbuf, min_x, min_y, vis_w, vis_h);
@@ -1545,7 +1552,7 @@ vos_normalize_icon_visual_size (GdkPixbuf *pixbuf,
 		new_w = MAX (1, (gint) ((double) vis_w * desired_vis / vis_h + 0.5));
 	}
 
-	scaled = gdk_pixbuf_scale_simple (cropped, new_w, new_h, GDK_INTERP_BILINEAR);
+	scaled = gdk_pixbuf_scale_simple (cropped, new_w, new_h, GDK_INTERP_HYPER);
 	g_object_unref (cropped);
 	if (scaled == NULL) {
 		return pixbuf;
@@ -1617,10 +1624,21 @@ nemo_icon_view_container_update_icon (NemoIconContainer *container,
         gint scale_factor;
 
         scale_factor = gtk_widget_get_scale_factor (GTK_WIDGET (container));
-        pixbuf = nemo_icon_info_get_pixbuf_at_size (icon_info, icon_size * scale_factor);
         if (!nemo_icon_container_get_is_desktop (container) &&
             details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE) {
-            pixbuf = vos_normalize_icon_visual_size (pixbuf, (gint) (icon_size * scale_factor));
+            /* Fetch native 128px icon with zero intermediate scaling, then crop + single downscale */
+            guint hi_size = MAX (128, icon_size * 2 * (guint) scale_factor);
+            NemoIconInfo *hi_info = nemo_icon_container_get_icon_images (container,
+                                                     icon->data,
+                                                     hi_size,
+                                                     icon == details->drop_target,
+                                                     &has_open_window,
+                                                     visible);
+            GdkPixbuf *hi = nemo_icon_info_get_pixbuf (hi_info);
+            nemo_icon_info_unref (hi_info);
+            pixbuf = vos_normalize_icon_visual_size (hi, (gint) (icon_size * scale_factor));
+        } else {
+            pixbuf = nemo_icon_info_get_pixbuf_at_size (icon_info, icon_size * scale_factor);
         }
     } else {
         pixbuf = nemo_icon_info_get_pixbuf (icon_info);
